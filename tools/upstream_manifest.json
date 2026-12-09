@@ -1,0 +1,3511 @@
+{
+ "schema": 1,
+ "repos": {
+  "huggingface": "Norton0924/OpenSourceLuts",
+  "modelscope": "Jiangdi/OpenSourceLuts"
+ },
+ "format": {
+  "type": "lut16",
+  "size": 33,
+  "input": "sRGB",
+  "output": "sRGB"
+ },
+ "sources": [
+  {
+   "id": "spektrafilm",
+   "name": "spektrafilm",
+   "author": "Andrea Volpato",
+   "license": "CC BY-SA 4.0（LUT 与 profile）；代码 GPL-3.0",
+   "licenseURL": "https://github.com/andreavolpato/spektrafilm/blob/main/SPEKTRAFILM_LICENSE.txt",
+   "projectURL": "https://github.com/andreavolpato/spektrafilm",
+   "commercial": "允许商用。必须署名（作者、项目链接、许可）；修改过的 LUT 仍须 CC BY-SA 4.0 并注明修改人",
+   "requests": "作者请求（非法律要求）：不要把 LUT 本身当付费 LUT 包卖；不要用 LUT 或其输出训练商用 AI；产品品牌不用 spektrafilm 名字",
+   "method": "厂商数据表 → 光谱物理模型 → 底片 → 相纸冲印。spektrafilm-lut 0.3.4 导出，sRGB 进出",
+   "modification": "我们在线性光里加了一个曝光增益，让 sRGB 中灰 0.466 进 = 0.466 出（原 LUT 对 sRGB 输入约过曝 1.5 EV），重采样为 33³ 16 位。修改人：NicePhoto",
+   "attribution": "Derived from spektrafilm by Andrea Volpato · https://github.com/andreavolpato/spektrafilm · Licensed CC BY-SA 4.0 · Modified by NicePhoto"
+  },
+  {
+   "id": "spectral-film-lut",
+   "name": "Spectral Film LUT",
+   "author": "Jan Lohse",
+   "license": "MIT（软件）；LUT 由我们用该软件本地生成",
+   "licenseURL": "https://github.com/JanLohse/spectral_film_lut/blob/main/LICENSE",
+   "projectURL": "https://github.com/JanLohse/spectral_film_lut",
+   "commercial": "允许商用。分发软件须保留 MIT 版权声明；生成的 LUT 建议同样署名",
+   "requests": "",
+   "method": "厂商数据表数字化 → 光谱模型 → 底片 → 相纸（反转 / 即显不经相纸）。spectral_film_lut 0.18.13，sRGB 进出",
+   "modification": "生成时二分求增益让中灰 0.466 进 = 0.466 出；相纸按类型选默认（见每条 print）",
+   "attribution": "Generated with Spectral Film LUT by Jan Lohse · https://github.com/JanLohse/spectral_film_lut · MIT License"
+  },
+  {
+   "id": "rawtherapee",
+   "name": "RawTherapee Film Simulation Collection 2015-09-20",
+   "author": "Pat David、Pavlov Dmitry、Michael Ezra 等",
+   "license": "CC BY-SA 4.0（压缩包 README）",
+   "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "projectURL": "https://rawpedia.rawtherapee.com/Film_Simulation",
+   "commercial": "允许商用。必须署名；修改过的 LUT 仍须 CC BY-SA 4.0",
+   "requests": "来路说明不全：论坛称部分（如 Portra 400）是多个版本混合后按观感调整；部分由第三方贡献者授权加入。文件名里的胶片商标仅作说明",
+   "method": "Hald CLUT（level 12，sRGB 8 位 PNG），多数按观感制作，不是对照胶片测量",
+   "modification": "从 144³ Hald CLUT 三线性重采样为 33³ 16 位，未改色",
+   "attribution": "RawTherapee Film Simulation Collection by Pat David, Pavlov Dmitry, Michael Ezra et al. · Licensed CC BY-SA 4.0 · Resampled by NicePhoto"
+  }
+ ],
+ "cameras": [
+  {
+   "id": "olut.daily",
+   "category": "daily",
+   "name": "日常彩负",
+   "description": "超市货架上的消费级彩色负片：暖、饱和、宽容度大，记录生活",
+   "letter": "D"
+  },
+  {
+   "id": "olut.pro",
+   "category": "pro",
+   "name": "专业彩负",
+   "description": "婚礼、人像、风光用的专业彩色负片：肤色准、过渡柔、颗粒细",
+   "letter": "P"
+  },
+  {
+   "id": "olut.slide",
+   "category": "slide",
+   "name": "反转片",
+   "description": "直接看底片本身的正片：饱和、反差大、宽容度小，风光与旅行",
+   "letter": "S"
+  },
+  {
+   "id": "olut.cine",
+   "category": "cine",
+   "name": "电影卷",
+   "description": "电影摄影机用的负片：灯光 / 日光平衡、宽动态，夜景与电影感",
+   "letter": "C"
+  },
+  {
+   "id": "olut.bw",
+   "category": "bw",
+   "name": "黑白",
+   "description": "黑白负片：街头、纪实、人像，看光影和颗粒",
+   "letter": "B"
+  },
+  {
+   "id": "olut.instant",
+   "category": "instant",
+   "name": "即显",
+   "description": "拍完即出的相纸：拍立得、Instax、宝丽来剥离式，柔和偏色",
+   "letter": "I"
+  },
+  {
+   "id": "olut.experimental",
+   "category": "experimental",
+   "name": "实验 / 特殊",
+   "description": "红外、红阶、交叉冲洗、航拍卷：颜色反常规，玩法型",
+   "letter": "X"
+  }
+ ],
+ "series": [
+  {
+   "id": "gold",
+   "category": "daily",
+   "model": "D-1",
+   "name": "Gold",
+   "description": "暖黄饱和的经典消费卷"
+  },
+  {
+   "id": "ultramax",
+   "category": "daily",
+   "model": "D-2",
+   "name": "UltraMax",
+   "description": "高感光度的暖调消费卷"
+  },
+  {
+   "id": "elite_color",
+   "category": "daily",
+   "model": "D-3",
+   "name": "Elite Color",
+   "description": "鲜艳高饱和的消费卷"
+  },
+  {
+   "id": "c200",
+   "category": "daily",
+   "model": "D-4",
+   "name": "C200",
+   "description": "清淡偏青的入门卷"
+  },
+  {
+   "id": "superia",
+   "category": "daily",
+   "model": "D-5",
+   "name": "Superia",
+   "description": "偏青绿的日系消费卷"
+  },
+  {
+   "id": "reala",
+   "category": "daily",
+   "model": "D-6",
+   "name": "Reala",
+   "description": "色彩准确的四层感色负片"
+  },
+  {
+   "id": "natura",
+   "category": "daily",
+   "model": "D-7",
+   "name": "Natura",
+   "description": "高感低噪的夜拍卷"
+  },
+  {
+   "id": "vista",
+   "category": "daily",
+   "model": "D-8",
+   "name": "Vista",
+   "description": "中性偏冷的欧系消费卷"
+  },
+  {
+   "id": "ultra_color",
+   "category": "daily",
+   "model": "D-9",
+   "name": "Ultra Color",
+   "description": "高饱和的欧系消费卷"
+  },
+  {
+   "id": "portra",
+   "category": "pro",
+   "model": "P-1",
+   "name": "Portra",
+   "description": "奶油肤色的人像负片，含低饱和 / 高饱和版本"
+  },
+  {
+   "id": "ektar",
+   "category": "pro",
+   "model": "P-2",
+   "name": "Ektar",
+   "description": "高饱和细颗粒的风光负片"
+  },
+  {
+   "id": "vericolor",
+   "category": "pro",
+   "model": "P-3",
+   "name": "Vericolor",
+   "description": "影棚人像负片"
+  },
+  {
+   "id": "fujicolor_pro",
+   "category": "pro",
+   "model": "P-4",
+   "name": "Fujicolor Pro",
+   "description": "淡雅清透的婚礼负片"
+  },
+  {
+   "id": "velvia",
+   "category": "slide",
+   "model": "S-1",
+   "name": "Velvia",
+   "description": "极端饱和的风光反转片"
+  },
+  {
+   "id": "provia",
+   "category": "slide",
+   "model": "S-2",
+   "name": "Provia",
+   "description": "均衡清透的标准反转片"
+  },
+  {
+   "id": "astia",
+   "category": "slide",
+   "model": "S-3",
+   "name": "Astia",
+   "description": "肤色柔和的人像反转片"
+  },
+  {
+   "id": "sensia",
+   "category": "slide",
+   "model": "S-4",
+   "name": "Sensia",
+   "description": "消费级反转片"
+  },
+  {
+   "id": "kodachrome",
+   "category": "slide",
+   "model": "S-5",
+   "name": "Kodachrome",
+   "description": "浓郁深沉的经典反转片"
+  },
+  {
+   "id": "ektachrome",
+   "category": "slide",
+   "model": "S-6",
+   "name": "Ektachrome",
+   "description": "偏冷通透的反转片"
+  },
+  {
+   "id": "elite_chrome",
+   "category": "slide",
+   "model": "S-7",
+   "name": "Elite Chrome",
+   "description": "消费级反转片"
+  },
+  {
+   "id": "precisa",
+   "category": "slide",
+   "model": "S-8",
+   "name": "Precisa",
+   "description": "欧系反转片"
+  },
+  {
+   "id": "vision3",
+   "category": "cine",
+   "model": "C-1",
+   "name": "Vision3",
+   "description": "宽动态的现代电影卷，日光 D 与灯光 T"
+  },
+  {
+   "id": "vision",
+   "category": "cine",
+   "model": "C-2",
+   "name": "Vision",
+   "description": "上一代灯光电影卷"
+  },
+  {
+   "id": "verita",
+   "category": "cine",
+   "model": "C-3",
+   "name": "Verita",
+   "description": "日光电影卷"
+  },
+  {
+   "id": "eterna",
+   "category": "cine",
+   "model": "C-4",
+   "name": "Eterna",
+   "description": "低饱和偏青的电影卷"
+  },
+  {
+   "id": "exr",
+   "category": "cine",
+   "model": "C-5",
+   "name": "EXR",
+   "description": "反差更硬的九十年代电影卷"
+  },
+  {
+   "id": "eastman_color",
+   "category": "cine",
+   "model": "C-6",
+   "name": "Eastman Color",
+   "description": "五六十年代的早期电影卷"
+  },
+  {
+   "id": "tri_x",
+   "category": "bw",
+   "model": "B-1",
+   "name": "Tri-X",
+   "description": "反差有力的街拍黑白"
+  },
+  {
+   "id": "t_max",
+   "category": "bw",
+   "model": "B-2",
+   "name": "T-Max",
+   "description": "细颗粒的现代黑白"
+  },
+  {
+   "id": "double_x",
+   "category": "bw",
+   "model": "B-3",
+   "name": "Double-X",
+   "description": "电影黑白"
+  },
+  {
+   "id": "bw400cn",
+   "category": "bw",
+   "model": "B-4",
+   "name": "BW400CN",
+   "description": "按彩色负片冲洗的黑白"
+  },
+  {
+   "id": "hp5",
+   "category": "bw",
+   "model": "B-5",
+   "name": "HP5",
+   "description": "宽容度大的街拍黑白"
+  },
+  {
+   "id": "fp4",
+   "category": "bw",
+   "model": "B-6",
+   "name": "FP4",
+   "description": "中速细腻黑白"
+  },
+  {
+   "id": "pan_f",
+   "category": "bw",
+   "model": "B-7",
+   "name": "Pan F",
+   "description": "极细颗粒的低感黑白"
+  },
+  {
+   "id": "delta",
+   "category": "bw",
+   "model": "B-8",
+   "name": "Delta",
+   "description": "现代细颗粒黑白"
+  },
+  {
+   "id": "hps",
+   "category": "bw",
+   "model": "B-9",
+   "name": "HPS",
+   "description": "高感黑白"
+  },
+  {
+   "id": "xp2",
+   "category": "bw",
+   "model": "B-10",
+   "name": "XP2",
+   "description": "按彩色负片冲洗的黑白"
+  },
+  {
+   "id": "neopan",
+   "category": "bw",
+   "model": "B-11",
+   "name": "Neopan",
+   "description": "日系黑白"
+  },
+  {
+   "id": "apx",
+   "category": "bw",
+   "model": "B-12",
+   "name": "APX",
+   "description": "欧系黑白"
+  },
+  {
+   "id": "retro",
+   "category": "bw",
+   "model": "B-13",
+   "name": "Retro",
+   "description": "复古黑白"
+  },
+  {
+   "id": "ortho",
+   "category": "bw",
+   "model": "B-14",
+   "name": "Ortho",
+   "description": "正色黑白"
+  },
+  {
+   "id": "instax",
+   "category": "instant",
+   "model": "I-1",
+   "name": "Instax",
+   "description": "卡片即显"
+  },
+  {
+   "id": "fp",
+   "category": "instant",
+   "model": "I-2",
+   "name": "FP",
+   "description": "剥离式即显，彩色与黑白"
+  },
+  {
+   "id": "pack_film",
+   "category": "instant",
+   "model": "I-3",
+   "name": "Polaroid Pack Film",
+   "description": "剥离式即显相纸"
+  },
+  {
+   "id": "integral",
+   "category": "instant",
+   "model": "I-4",
+   "name": "Polaroid Integral",
+   "description": "一体式方形即显，偏色与褪色感"
+  },
+  {
+   "id": "polachrome",
+   "category": "instant",
+   "model": "I-5",
+   "name": "Polachrome",
+   "description": "即显反转片"
+  },
+  {
+   "id": "aerochrome",
+   "category": "experimental",
+   "model": "X-1",
+   "name": "Aerochrome",
+   "description": "植物变红的彩色红外"
+  },
+  {
+   "id": "hie",
+   "category": "experimental",
+   "model": "X-2",
+   "name": "HIE",
+   "description": "植物发白的黑白红外"
+  },
+  {
+   "id": "rollei_ir",
+   "category": "experimental",
+   "model": "X-3",
+   "name": "Rollei IR",
+   "description": "黑白红外"
+  },
+  {
+   "id": "redscale",
+   "category": "experimental",
+   "model": "X-4",
+   "name": "Redscale",
+   "description": "整体偏红的红阶负片"
+  },
+  {
+   "id": "x_pro",
+   "category": "experimental",
+   "model": "X-5",
+   "name": "X-Pro",
+   "description": "反转片走负片冲洗，颜色错位"
+  },
+  {
+   "id": "aerocolor",
+   "category": "experimental",
+   "model": "X-6",
+   "name": "Aerocolor",
+   "description": "航拍彩色负片"
+  }
+ ],
+ "looks": [
+  {
+   "id": "olut.D10.sk",
+   "code": "D10",
+   "category": "daily",
+   "series": "c200",
+   "lut": "olut_D10_sk",
+   "path": "luts/daily/olut_D10_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 200,
+   "print": "fujifilm_crystal_archive_typeii",
+   "reference": "Fujicolor C200",
+   "sourceTitle": "Fujicolor C200"
+  },
+  {
+   "id": "olut.P03.sk",
+   "code": "P03",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P03_sk",
+   "path": "luts/pro/olut_P03_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "fujifilm_crystal_archive_typeii",
+   "reference": "Fujicolor Pro 400H",
+   "sourceTitle": "Fujicolor Pro 400H"
+  },
+  {
+   "id": "olut.D12.sk",
+   "code": "D12",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D12_sk",
+   "path": "luts/daily/olut_D12_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "fujifilm_crystal_archive_typeii",
+   "reference": "Fujicolor Superia X-TRA 400",
+   "sourceTitle": "Superia X-TRA 400"
+  },
+  {
+   "id": "olut.P05.sk",
+   "code": "P05",
+   "category": "pro",
+   "series": "ektar",
+   "lut": "olut_P05_sk",
+   "path": "luts/pro/olut_P05_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 100,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak Ektar 100",
+   "sourceTitle": "Kodak Ektar 100"
+  },
+  {
+   "id": "olut.D17.sk",
+   "code": "D17",
+   "category": "daily",
+   "series": "gold",
+   "lut": "olut_D17_sk",
+   "path": "luts/daily/olut_D17_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 200,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak Gold 200",
+   "sourceTitle": "Kodak Gold 200"
+  },
+  {
+   "id": "olut.P06.sk",
+   "code": "P06",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P06_sk",
+   "path": "luts/pro/olut_P06_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 160,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak Portra 160",
+   "sourceTitle": "Kodak Portra 160"
+  },
+  {
+   "id": "olut.P09.sk",
+   "code": "P09",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P09_sk",
+   "path": "luts/pro/olut_P09_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak Portra 400",
+   "sourceTitle": "Kodak Portra 400"
+  },
+  {
+   "id": "olut.P13.sk",
+   "code": "P13",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P13_sk",
+   "path": "luts/pro/olut_P13_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 800,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak Portra 800",
+   "sourceTitle": "Kodak Portra 800"
+  },
+  {
+   "id": "olut.D18.sk",
+   "code": "D18",
+   "category": "daily",
+   "series": "ultramax",
+   "lut": "olut_D18_sk",
+   "path": "luts/daily/olut_D18_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "kodak_portra_endura",
+   "reference": "Kodak UltraMax 400",
+   "sourceTitle": "Kodak UltraMax 400"
+  },
+  {
+   "id": "olut.C09.sk",
+   "code": "C09",
+   "category": "cine",
+   "series": "verita",
+   "lut": "olut_C09_sk",
+   "path": "luts/cine/olut_C09_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "电影负片",
+   "iso": 200,
+   "print": "kodak_2383",
+   "reference": "Kodak Verita 200D 5206",
+   "sourceTitle": "Kodak Verita 200D"
+  },
+  {
+   "id": "olut.C11.sk",
+   "code": "C11",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C11_sk",
+   "path": "luts/cine/olut_C11_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "电影负片",
+   "iso": 200,
+   "print": "kodak_2383",
+   "reference": "Kodak Vision3 200T 5213",
+   "sourceTitle": "Vision3 200T"
+  },
+  {
+   "id": "olut.C12.sk",
+   "code": "C12",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C12_sk",
+   "path": "luts/cine/olut_C12_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "电影负片",
+   "iso": 250,
+   "print": "kodak_2383",
+   "reference": "Kodak Vision3 250D 5207",
+   "sourceTitle": "Vision3 250D"
+  },
+  {
+   "id": "olut.C13.sk",
+   "code": "C13",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C13_sk",
+   "path": "luts/cine/olut_C13_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "电影负片",
+   "iso": 500,
+   "print": "kodak_2383",
+   "reference": "Kodak Vision3 500T 5219",
+   "sourceTitle": "Vision3 500T"
+  },
+  {
+   "id": "olut.C14.sk",
+   "code": "C14",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C14_sk",
+   "path": "luts/cine/olut_C14_sk.lut16",
+   "source": "spektrafilm",
+   "kind": "电影负片",
+   "iso": 50,
+   "print": "kodak_2383",
+   "reference": "Kodak Vision3 50D 5203",
+   "sourceTitle": "Vision3 50D"
+  },
+  {
+   "id": "olut.D02.sl",
+   "code": "D02",
+   "category": "daily",
+   "series": "vista",
+   "lut": "olut_D02_sl",
+   "path": "luts/daily/olut_D02_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 100,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.143,
+   "reference": "Agfa Vista 100",
+   "sourceTitle": "Agfa Vista 100"
+  },
+  {
+   "id": "olut.D10.sl",
+   "code": "D10",
+   "category": "daily",
+   "series": "c200",
+   "lut": "olut_D10_sl",
+   "path": "luts/daily/olut_D10_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 200,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.096,
+   "reference": "Fujicolor C200",
+   "sourceTitle": "Fuji C200"
+  },
+  {
+   "id": "olut.C01.sl",
+   "code": "C01",
+   "category": "cine",
+   "series": "eterna",
+   "lut": "olut_C01_sl",
+   "path": "luts/cine/olut_C01_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 500,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.074,
+   "reference": "Fuji Eterna 500",
+   "sourceTitle": "Fuji Eterna 500"
+  },
+  {
+   "id": "olut.C02.sl",
+   "code": "C02",
+   "category": "cine",
+   "series": "eterna",
+   "lut": "olut_C02_sl",
+   "path": "luts/cine/olut_C02_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 500,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.07,
+   "reference": "Fuji Eterna 500 Vivid",
+   "sourceTitle": "Fuji Eterna 500 Vivid"
+  },
+  {
+   "id": "olut.I02.sl",
+   "code": "I02",
+   "category": "instant",
+   "series": "fp",
+   "lut": "olut_I02_sl",
+   "path": "luts/instant/olut_I02_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "即显",
+   "iso": 128,
+   "grayGainEV": -0.87,
+   "reference": "Fujifilm FP-100C",
+   "sourceTitle": "Fuji FP-100C"
+  },
+  {
+   "id": "olut.I01.sl",
+   "code": "I01",
+   "category": "instant",
+   "series": "instax",
+   "lut": "olut_I01_sl",
+   "path": "luts/instant/olut_I01_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "即显",
+   "iso": 1000,
+   "grayGainEV": -0.985,
+   "reference": "Fuji Instax color",
+   "sourceTitle": "Fuji Instax color"
+  },
+  {
+   "id": "olut.D04.sl",
+   "code": "D04",
+   "category": "daily",
+   "series": "natura",
+   "lut": "olut_D04_sl",
+   "path": "luts/daily/olut_D04_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 1600,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.087,
+   "reference": "Fuji Natura 1600",
+   "sourceTitle": "Fuji Natura 1600"
+  },
+  {
+   "id": "olut.P01.sl",
+   "code": "P01",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P01_sl",
+   "path": "luts/pro/olut_P01_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 160,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.098,
+   "reference": "Fujicolor Pro 160C",
+   "sourceTitle": "Fuji Pro 160C"
+  },
+  {
+   "id": "olut.P02.sl",
+   "code": "P02",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P02_sl",
+   "path": "luts/pro/olut_P02_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 160,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.112,
+   "reference": "Fujicolor Pro 160S",
+   "sourceTitle": "Fuji Pro 160S"
+  },
+  {
+   "id": "olut.P03.sl",
+   "code": "P03",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P03_sl",
+   "path": "luts/pro/olut_P03_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.104,
+   "reference": "Fujicolor Pro 400H",
+   "sourceTitle": "Fuji Pro 400H"
+  },
+  {
+   "id": "olut.S06.sl",
+   "code": "S06",
+   "category": "slide",
+   "series": "provia",
+   "lut": "olut_S06_sl",
+   "path": "luts/slide/olut_S06_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "反转片",
+   "iso": 100,
+   "grayGainEV": -0.001,
+   "reference": "Fujichrome Provia 100F",
+   "sourceTitle": "Fuji Provia 100F"
+  },
+  {
+   "id": "olut.D11.sl",
+   "code": "D11",
+   "category": "daily",
+   "series": "reala",
+   "lut": "olut_D11_sl",
+   "path": "luts/daily/olut_D11_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 100,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.091,
+   "reference": "Fujicolor Superia Reala 100",
+   "sourceTitle": "Fuji Superia Reala"
+  },
+  {
+   "id": "olut.D12.sl",
+   "code": "D12",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D12_sl",
+   "path": "luts/daily/olut_D12_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "Fuji Crystal Archive DPII",
+   "grayGainEV": -0.092,
+   "reference": "Fujicolor Superia X-TRA 400",
+   "sourceTitle": "Fuji Superia X-Tra 400"
+  },
+  {
+   "id": "olut.S08.sl",
+   "code": "S08",
+   "category": "slide",
+   "series": "velvia",
+   "lut": "olut_S08_sl",
+   "path": "luts/slide/olut_S08_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "反转片",
+   "iso": 50,
+   "grayGainEV": -0.034,
+   "reference": "Fujichrome Velvia 50",
+   "sourceTitle": "Fuji Velvia 50"
+  },
+  {
+   "id": "olut.S16.sl",
+   "code": "S16",
+   "category": "slide",
+   "series": "kodachrome",
+   "lut": "olut_S16_sl",
+   "path": "luts/slide/olut_S16_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "反转片",
+   "iso": 64,
+   "grayGainEV": -0.104,
+   "reference": "Kodak Kodachrome 64",
+   "sourceTitle": "Kodachrome 64"
+  },
+  {
+   "id": "olut.B14.sl",
+   "code": "B14",
+   "category": "bw",
+   "series": "double_x",
+   "lut": "olut_B14_sl",
+   "path": "luts/bw/olut_B14_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "黑白负片",
+   "iso": 250,
+   "print": "Kodak Polymax Fine-Art Paper Grade 2",
+   "grayGainEV": 0.602,
+   "reference": "Kodak Eastman Double-X 5222",
+   "sourceTitle": "Kodak 5222"
+  },
+  {
+   "id": "olut.C06.sl",
+   "code": "C06",
+   "category": "cine",
+   "series": "eastman_color",
+   "lut": "olut_C06_sl",
+   "path": "luts/cine/olut_C06_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 16,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.062,
+   "reference": "Kodak Eastman Color Negative 5247 (1950)",
+   "sourceTitle": "Kodak 5247"
+  },
+  {
+   "id": "olut.C05.sl",
+   "code": "C05",
+   "category": "cine",
+   "series": "eastman_color",
+   "lut": "olut_C05_sl",
+   "path": "luts/cine/olut_C05_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 100,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.065,
+   "reference": "Kodak Eastman Color II Negative 5247 (1974)",
+   "sourceTitle": "Kodak 5247 II"
+  },
+  {
+   "id": "olut.C07.sl",
+   "code": "C07",
+   "category": "cine",
+   "series": "eastman_color",
+   "lut": "olut_C07_sl",
+   "path": "luts/cine/olut_C07_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 25,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.058,
+   "reference": "Kodak Eastman Color Negative 5248 (1952)",
+   "sourceTitle": "Kodak 5248"
+  },
+  {
+   "id": "olut.C08.sl",
+   "code": "C08",
+   "category": "cine",
+   "series": "eastman_color",
+   "lut": "olut_C08_sl",
+   "path": "luts/cine/olut_C08_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 50,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.06,
+   "reference": "Kodak Eastman Color Negative 5250 (1959)",
+   "sourceTitle": "Kodak 5250"
+  },
+  {
+   "id": "olut.X02.sl",
+   "code": "X02",
+   "category": "experimental",
+   "series": "aerochrome",
+   "lut": "olut_X02_sl",
+   "path": "luts/experimental/olut_X02_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "反转片",
+   "iso": 40,
+   "grayGainEV": 0.121,
+   "reference": "Kodak Aerochrome III Infrared Film 1443",
+   "sourceTitle": "Kodak Aerochrome III Infrared Film 1443"
+  },
+  {
+   "id": "olut.X03.sl",
+   "code": "X03",
+   "category": "experimental",
+   "series": "aerocolor",
+   "lut": "olut_X03_sl",
+   "path": "luts/experimental/olut_X03_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 125,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.138,
+   "reference": "Kodak Aerocolor IV 2460",
+   "sourceTitle": "Kodak Aerocolor IV 2460"
+  },
+  {
+   "id": "olut.C03.sl",
+   "code": "C03",
+   "category": "cine",
+   "series": "exr",
+   "lut": "olut_C03_sl",
+   "path": "luts/cine/olut_C03_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 100,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.07,
+   "reference": "Kodak EXR 100T 5248",
+   "sourceTitle": "Kodak EXR 100T 5248"
+  },
+  {
+   "id": "olut.C04.sl",
+   "code": "C04",
+   "category": "cine",
+   "series": "exr",
+   "lut": "olut_C04_sl",
+   "path": "luts/cine/olut_C04_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 250,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.064,
+   "reference": "Kodak EXR 200T 5293",
+   "sourceTitle": "Kodak EXR 200T 5293"
+  },
+  {
+   "id": "olut.S11.sl",
+   "code": "S11",
+   "category": "slide",
+   "series": "ektachrome",
+   "lut": "olut_S11_sl",
+   "path": "luts/slide/olut_S11_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "反转片",
+   "iso": 100,
+   "grayGainEV": -0.127,
+   "reference": "Kodak Ektachrome 100D",
+   "sourceTitle": "Kodak Ektachrome 100D"
+  },
+  {
+   "id": "olut.P05.sl",
+   "code": "P05",
+   "category": "pro",
+   "series": "ektar",
+   "lut": "olut_P05_sl",
+   "path": "luts/pro/olut_P05_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 100,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.161,
+   "reference": "Kodak Ektar 100",
+   "sourceTitle": "Kodak Ektar 100"
+  },
+  {
+   "id": "olut.D17.sl",
+   "code": "D17",
+   "category": "daily",
+   "series": "gold",
+   "lut": "olut_D17_sl",
+   "path": "luts/daily/olut_D17_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 200,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.162,
+   "reference": "Kodak Gold 200",
+   "sourceTitle": "Kodak Gold 200"
+  },
+  {
+   "id": "olut.P06.sl",
+   "code": "P06",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P06_sl",
+   "path": "luts/pro/olut_P06_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 160,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.177,
+   "reference": "Kodak Portra 160",
+   "sourceTitle": "Kodak Portra 160"
+  },
+  {
+   "id": "olut.P09.sl",
+   "code": "P09",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P09_sl",
+   "path": "luts/pro/olut_P09_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.17,
+   "reference": "Kodak Portra 400",
+   "sourceTitle": "Kodak Portra 400"
+  },
+  {
+   "id": "olut.P13.sl",
+   "code": "P13",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P13_sl",
+   "path": "luts/pro/olut_P13_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 800,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.179,
+   "reference": "Kodak Portra 800",
+   "sourceTitle": "Kodak Portra 800"
+  },
+  {
+   "id": "olut.B18.sl",
+   "code": "B18",
+   "category": "bw",
+   "series": "tri_x",
+   "lut": "olut_B18_sl",
+   "path": "luts/bw/olut_B18_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "黑白负片",
+   "iso": 400,
+   "print": "Kodak Polymax Fine-Art Paper Grade 2",
+   "grayGainEV": 0.673,
+   "reference": "Kodak Tri-X 400",
+   "sourceTitle": "Kodak Tri-X 400"
+  },
+  {
+   "id": "olut.D18.sl",
+   "code": "D18",
+   "category": "daily",
+   "series": "ultramax",
+   "lut": "olut_D18_sl",
+   "path": "luts/daily/olut_D18_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 400,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.179,
+   "reference": "Kodak UltraMax 400",
+   "sourceTitle": "Kodak Ultramax 400"
+  },
+  {
+   "id": "olut.P14.sl",
+   "code": "P14",
+   "category": "pro",
+   "series": "vericolor",
+   "lut": "olut_P14_sl",
+   "path": "luts/pro/olut_P14_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "彩色负片",
+   "iso": 160,
+   "print": "Kodak Portra Endura Paper",
+   "grayGainEV": -0.15,
+   "reference": "Kodak Vericolor III",
+   "sourceTitle": "Kodak Vericolor III"
+  },
+  {
+   "id": "olut.C09.sl",
+   "code": "C09",
+   "category": "cine",
+   "series": "verita",
+   "lut": "olut_C09_sl",
+   "path": "luts/cine/olut_C09_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 200,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.069,
+   "reference": "Kodak Verita 200D 5206",
+   "sourceTitle": "Kodak Verita 200D 5206"
+  },
+  {
+   "id": "olut.C10.sl",
+   "code": "C10",
+   "category": "cine",
+   "series": "vision",
+   "lut": "olut_C10_sl",
+   "path": "luts/cine/olut_C10_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 320,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.076,
+   "reference": "Kodak Vision 320T 5277",
+   "sourceTitle": "Kodak Vision 320T 5277"
+  },
+  {
+   "id": "olut.C11.sl",
+   "code": "C11",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C11_sl",
+   "path": "luts/cine/olut_C11_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 200,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.077,
+   "reference": "Kodak Vision3 200T 5213",
+   "sourceTitle": "Kodak Vision3 200T 5213"
+  },
+  {
+   "id": "olut.C12.sl",
+   "code": "C12",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C12_sl",
+   "path": "luts/cine/olut_C12_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 250,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.077,
+   "reference": "Kodak Vision3 250D 5207",
+   "sourceTitle": "Kodak Vision3 250D 5207"
+  },
+  {
+   "id": "olut.C13.sl",
+   "code": "C13",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C13_sl",
+   "path": "luts/cine/olut_C13_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 500,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.074,
+   "reference": "Kodak Vision3 500T 5219",
+   "sourceTitle": "Kodak Vision3 500T 5219"
+  },
+  {
+   "id": "olut.C14.sl",
+   "code": "C14",
+   "category": "cine",
+   "series": "vision3",
+   "lut": "olut_C14_sl",
+   "path": "luts/cine/olut_C14_sl.lut16",
+   "source": "spectral-film-lut",
+   "kind": "电影负片",
+   "iso": 50,
+   "print": "Kodak Vision 2383",
+   "grayGainEV": -0.078,
+   "reference": "Kodak Vision3 50D 5203",
+   "sourceTitle": "Kodak Vision3 50D 5203"
+  },
+  {
+   "id": "olut.P01.rt",
+   "code": "P01",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P01_rt",
+   "path": "luts/pro/olut_P01_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Pro 160C",
+   "sourceTitle": "Fuji 160C",
+   "file": "Color/Fuji/Fuji 160C 2.png"
+  },
+  {
+   "id": "olut.P03.rt",
+   "code": "P03",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P03_rt",
+   "path": "luts/pro/olut_P03_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Pro 400H",
+   "sourceTitle": "Fuji 400H",
+   "file": "Color/Fuji/Fuji 400H 2.png"
+  },
+  {
+   "id": "olut.P04.rt",
+   "code": "P04",
+   "category": "pro",
+   "series": "fujicolor_pro",
+   "lut": "olut_P04_rt",
+   "path": "luts/pro/olut_P04_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Pro 800Z",
+   "sourceTitle": "Fuji 800Z",
+   "file": "Color/Fuji/Fuji 800Z 2.png"
+  },
+  {
+   "id": "olut.S05.rt.generic",
+   "code": "S05",
+   "category": "slide",
+   "series": "astia",
+   "variant": "通用版",
+   "lut": "olut_S05_rt_generic",
+   "path": "luts/slide/olut_S05_rt_generic.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Astia 100F",
+   "sourceTitle": "Fuji Astia 100 Generic",
+   "file": "Color/Fuji/Fuji Astia 100 Generic.png"
+  },
+  {
+   "id": "olut.S05.rt",
+   "code": "S05",
+   "category": "slide",
+   "series": "astia",
+   "lut": "olut_S05_rt",
+   "path": "luts/slide/olut_S05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Astia 100F",
+   "sourceTitle": "Fuji Astia 100F",
+   "file": "Color/Fuji/Fuji Astia 100F.png"
+  },
+  {
+   "id": "olut.I02.rt",
+   "code": "I02",
+   "category": "instant",
+   "series": "fp",
+   "lut": "olut_I02_rt",
+   "path": "luts/instant/olut_I02_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Fujifilm FP-100C",
+   "sourceTitle": "Fuji FP-100c",
+   "file": "Color/Fuji/Fuji FP-100c 3.png"
+  },
+  {
+   "id": "olut.I02.rt.cool",
+   "code": "I02",
+   "category": "instant",
+   "series": "fp",
+   "variant": "冷调",
+   "lut": "olut_I02_rt_cool",
+   "path": "luts/instant/olut_I02_rt_cool.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Fujifilm FP-100C",
+   "sourceTitle": "Fuji FP-100c Cool",
+   "file": "Color/Fuji/Fuji FP-100c Cool 3.png"
+  },
+  {
+   "id": "olut.I02.rt.neg",
+   "code": "I02",
+   "category": "instant",
+   "series": "fp",
+   "variant": "负片版",
+   "lut": "olut_I02_rt_neg",
+   "path": "luts/instant/olut_I02_rt_neg.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Fujifilm FP-100C",
+   "sourceTitle": "Fuji FP-100c Negative",
+   "file": "Color/Fuji/Fuji FP-100c Negative 3.png"
+  },
+  {
+   "id": "olut.S06.rt.generic",
+   "code": "S06",
+   "category": "slide",
+   "series": "provia",
+   "variant": "通用版",
+   "lut": "olut_S06_rt_generic",
+   "path": "luts/slide/olut_S06_rt_generic.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Provia 100F",
+   "sourceTitle": "Fuji Provia 100 Generic",
+   "file": "Color/Fuji/Fuji Provia 100 Generic.png"
+  },
+  {
+   "id": "olut.S06.rt",
+   "code": "S06",
+   "category": "slide",
+   "series": "provia",
+   "lut": "olut_S06_rt",
+   "path": "luts/slide/olut_S06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Provia 100F",
+   "sourceTitle": "Fuji Provia 100F",
+   "file": "Color/Fuji/Fuji Provia 100F.png"
+  },
+  {
+   "id": "olut.S02.rt",
+   "code": "S02",
+   "category": "slide",
+   "series": "provia",
+   "lut": "olut_S02_rt",
+   "path": "luts/slide/olut_S02_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fuji Provia 400F",
+   "sourceTitle": "Fuji Provia 400F",
+   "file": "Color/Fuji/Fuji Provia 400F.png"
+  },
+  {
+   "id": "olut.S03.rt",
+   "code": "S03",
+   "category": "slide",
+   "series": "provia",
+   "lut": "olut_S03_rt",
+   "path": "luts/slide/olut_S03_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fuji Provia 400X",
+   "sourceTitle": "Fuji Provia 400X",
+   "file": "Color/Fuji/Fuji Provia 400X.png"
+  },
+  {
+   "id": "olut.S04.rt",
+   "code": "S04",
+   "category": "slide",
+   "series": "sensia",
+   "lut": "olut_S04_rt",
+   "path": "luts/slide/olut_S04_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fuji Sensia 100",
+   "sourceTitle": "Fuji Sensia 100",
+   "file": "Color/Fuji/Fuji Sensia 100.png"
+  },
+  {
+   "id": "olut.D05.rt",
+   "code": "D05",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D05_rt",
+   "path": "luts/daily/olut_D05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fuji Superia 100",
+   "sourceTitle": "Fuji Superia 100",
+   "file": "Color/Fuji/Fuji Superia 100 2.png"
+  },
+  {
+   "id": "olut.D06.rt",
+   "code": "D06",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D06_rt",
+   "path": "luts/daily/olut_D06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fuji Superia 1600",
+   "sourceTitle": "Fuji Superia 1600",
+   "file": "Color/Fuji/Fuji Superia 1600 2.png"
+  },
+  {
+   "id": "olut.X01.rt",
+   "code": "X01",
+   "category": "experimental",
+   "series": "x_pro",
+   "lut": "olut_X01_rt",
+   "path": "luts/experimental/olut_X01_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片（交叉冲洗）",
+   "reference": "Fuji Superia 200 XPRO",
+   "sourceTitle": "Fuji Superia 200 XPRO",
+   "file": "Color/Fuji/Fuji Superia 200 XPRO.png"
+  },
+  {
+   "id": "olut.D07.rt",
+   "code": "D07",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D07_rt",
+   "path": "luts/daily/olut_D07_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fuji Superia 200",
+   "sourceTitle": "Fuji Superia 200",
+   "file": "Color/Fuji/Fuji Superia 200.png"
+  },
+  {
+   "id": "olut.D12.rt",
+   "code": "D12",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D12_rt",
+   "path": "luts/daily/olut_D12_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Superia X-TRA 400",
+   "sourceTitle": "Fuji Superia 400",
+   "file": "Color/Fuji/Fuji Superia 400 2.png"
+  },
+  {
+   "id": "olut.D08.rt",
+   "code": "D08",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D08_rt",
+   "path": "luts/daily/olut_D08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fuji Superia 800",
+   "sourceTitle": "Fuji Superia 800",
+   "file": "Color/Fuji/Fuji Superia 800 2.png"
+  },
+  {
+   "id": "olut.D09.rt",
+   "code": "D09",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D09_rt",
+   "path": "luts/daily/olut_D09_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fuji Superia HG 1600",
+   "sourceTitle": "Fuji Superia HG 1600",
+   "file": "Color/Fuji/Fuji Superia HG 1600.png"
+  },
+  {
+   "id": "olut.D11.rt",
+   "code": "D11",
+   "category": "daily",
+   "series": "reala",
+   "lut": "olut_D11_rt",
+   "path": "luts/daily/olut_D11_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Superia Reala 100",
+   "sourceTitle": "Fuji Superia Reala 100",
+   "file": "Color/Fuji/Fuji Superia Reala 100.png"
+  },
+  {
+   "id": "olut.D13.rt",
+   "code": "D13",
+   "category": "daily",
+   "series": "superia",
+   "lut": "olut_D13_rt",
+   "path": "luts/daily/olut_D13_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Fujicolor Superia X-TRA 800",
+   "sourceTitle": "Fuji Superia X-Tra 800",
+   "file": "Color/Fuji/Fuji Superia X-Tra 800.png"
+  },
+  {
+   "id": "olut.S07.rt.generic",
+   "code": "S07",
+   "category": "slide",
+   "series": "velvia",
+   "variant": "通用版",
+   "lut": "olut_S07_rt_generic",
+   "path": "luts/slide/olut_S07_rt_generic.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Velvia 100",
+   "sourceTitle": "Fuji Velvia 100 Generic",
+   "file": "Color/Fuji/Fuji Velvia 100 Generic.png"
+  },
+  {
+   "id": "olut.S08.rt",
+   "code": "S08",
+   "category": "slide",
+   "series": "velvia",
+   "lut": "olut_S08_rt",
+   "path": "luts/slide/olut_S08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Fujichrome Velvia 50",
+   "sourceTitle": "Fuji Velvia 50",
+   "file": "Color/Fuji/Fuji Velvia 50.png"
+  },
+  {
+   "id": "olut.S09.rt",
+   "code": "S09",
+   "category": "slide",
+   "series": "ektachrome",
+   "lut": "olut_S09_rt",
+   "path": "luts/slide/olut_S09_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak E-100 GX Ektachrome 100",
+   "sourceTitle": "Kodak E-100 GX Ektachrome 100",
+   "file": "Color/Kodak/Kodak E-100 GX Ektachrome 100.png"
+  },
+  {
+   "id": "olut.S10.rt.generic",
+   "code": "S10",
+   "category": "slide",
+   "series": "ektachrome",
+   "variant": "通用版",
+   "lut": "olut_S10_rt_generic",
+   "path": "luts/slide/olut_S10_rt_generic.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Ektachrome 100 VS",
+   "sourceTitle": "Kodak Ektachrome 100 VS Generic",
+   "file": "Color/Kodak/Kodak Ektachrome 100 VS Generic.png"
+  },
+  {
+   "id": "olut.S10.rt",
+   "code": "S10",
+   "category": "slide",
+   "series": "ektachrome",
+   "lut": "olut_S10_rt",
+   "path": "luts/slide/olut_S10_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Ektachrome 100 VS",
+   "sourceTitle": "Kodak Ektachrome 100 VS",
+   "file": "Color/Kodak/Kodak Ektachrome 100 VS.png"
+  },
+  {
+   "id": "olut.P05.rt",
+   "code": "P05",
+   "category": "pro",
+   "series": "ektar",
+   "lut": "olut_P05_rt",
+   "path": "luts/pro/olut_P05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Ektar 100",
+   "sourceTitle": "Kodak Ektar 100",
+   "file": "Color/Kodak/Kodak Ektar 100.png"
+  },
+  {
+   "id": "olut.X04.rt",
+   "code": "X04",
+   "category": "experimental",
+   "series": "x_pro",
+   "lut": "olut_X04_rt",
+   "path": "luts/experimental/olut_X04_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片（交叉冲洗）",
+   "reference": "Kodak Elite 100 XPRO",
+   "sourceTitle": "Kodak Elite 100 XPRO",
+   "file": "Color/Kodak/Kodak Elite 100 XPRO.png"
+  },
+  {
+   "id": "olut.S12.rt",
+   "code": "S12",
+   "category": "slide",
+   "series": "elite_chrome",
+   "lut": "olut_S12_rt",
+   "path": "luts/slide/olut_S12_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Elite Chrome 200",
+   "sourceTitle": "Kodak Elite Chrome 200",
+   "file": "Color/Kodak/Kodak Elite Chrome 200.png"
+  },
+  {
+   "id": "olut.S13.rt",
+   "code": "S13",
+   "category": "slide",
+   "series": "elite_chrome",
+   "lut": "olut_S13_rt",
+   "path": "luts/slide/olut_S13_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Elite Chrome 400",
+   "sourceTitle": "Kodak Elite Chrome 400",
+   "file": "Color/Kodak/Kodak Elite Chrome 400.png"
+  },
+  {
+   "id": "olut.D14.rt",
+   "code": "D14",
+   "category": "daily",
+   "series": "elite_color",
+   "lut": "olut_D14_rt",
+   "path": "luts/daily/olut_D14_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Elite Color 200",
+   "sourceTitle": "Kodak Elite Color 200",
+   "file": "Color/Kodak/Kodak Elite Color 200.png"
+  },
+  {
+   "id": "olut.D15.rt",
+   "code": "D15",
+   "category": "daily",
+   "series": "elite_color",
+   "lut": "olut_D15_rt",
+   "path": "luts/daily/olut_D15_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Elite Color 400",
+   "sourceTitle": "Kodak Elite Color 400",
+   "file": "Color/Kodak/Kodak Elite Color 400.png"
+  },
+  {
+   "id": "olut.D16.rt",
+   "code": "D16",
+   "category": "daily",
+   "series": "elite_color",
+   "lut": "olut_D16_rt",
+   "path": "luts/daily/olut_D16_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Elite ExtraColor 100",
+   "sourceTitle": "Kodak Elite ExtraColor 100",
+   "file": "Color/Kodak/Kodak Elite ExtraColor 100.png"
+  },
+  {
+   "id": "olut.S14.rt",
+   "code": "S14",
+   "category": "slide",
+   "series": "kodachrome",
+   "lut": "olut_S14_rt",
+   "path": "luts/slide/olut_S14_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Kodachrome 200",
+   "sourceTitle": "Kodak Kodachrome 200",
+   "file": "Color/Kodak/Kodak Kodachrome 200.png"
+  },
+  {
+   "id": "olut.S15.rt",
+   "code": "S15",
+   "category": "slide",
+   "series": "kodachrome",
+   "lut": "olut_S15_rt",
+   "path": "luts/slide/olut_S15_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Kodachrome 25",
+   "sourceTitle": "Kodak Kodachrome 25",
+   "file": "Color/Kodak/Kodak Kodachrome 25.png"
+  },
+  {
+   "id": "olut.S16.rt.generic",
+   "code": "S16",
+   "category": "slide",
+   "series": "kodachrome",
+   "variant": "通用版",
+   "lut": "olut_S16_rt_generic",
+   "path": "luts/slide/olut_S16_rt_generic.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Kodachrome 64",
+   "sourceTitle": "Kodak Kodachrome 64 Generic",
+   "file": "Color/Kodak/Kodak Kodachrome 64 Generic.png"
+  },
+  {
+   "id": "olut.S16.rt",
+   "code": "S16",
+   "category": "slide",
+   "series": "kodachrome",
+   "lut": "olut_S16_rt",
+   "path": "luts/slide/olut_S16_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Kodak Kodachrome 64",
+   "sourceTitle": "Kodak Kodachrome 64",
+   "file": "Color/Kodak/Kodak Kodachrome 64.png"
+  },
+  {
+   "id": "olut.P06.rt",
+   "code": "P06",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P06_rt",
+   "path": "luts/pro/olut_P06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 160",
+   "sourceTitle": "Kodak Portra 160",
+   "file": "Color/Kodak/Kodak Portra 160 2.png"
+  },
+  {
+   "id": "olut.P07.rt",
+   "code": "P07",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P07_rt",
+   "path": "luts/pro/olut_P07_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 160 NC",
+   "sourceTitle": "Kodak Portra 160 NC",
+   "file": "Color/Kodak/Kodak Portra 160 NC 2.png"
+  },
+  {
+   "id": "olut.P08.rt",
+   "code": "P08",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P08_rt",
+   "path": "luts/pro/olut_P08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 160 VC",
+   "sourceTitle": "Kodak Portra 160 VC",
+   "file": "Color/Kodak/Kodak Portra 160 VC 2.png"
+  },
+  {
+   "id": "olut.P09.rt",
+   "code": "P09",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P09_rt",
+   "path": "luts/pro/olut_P09_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 400",
+   "sourceTitle": "Kodak Portra 400",
+   "file": "Color/Kodak/Kodak Portra 400 2.png"
+  },
+  {
+   "id": "olut.P10.rt",
+   "code": "P10",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P10_rt",
+   "path": "luts/pro/olut_P10_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 400 NC",
+   "sourceTitle": "Kodak Portra 400 NC",
+   "file": "Color/Kodak/Kodak Portra 400 NC 2.png"
+  },
+  {
+   "id": "olut.P11.rt",
+   "code": "P11",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P11_rt",
+   "path": "luts/pro/olut_P11_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 400 UC",
+   "sourceTitle": "Kodak Portra 400 UC",
+   "file": "Color/Kodak/Kodak Portra 400 UC 2.png"
+  },
+  {
+   "id": "olut.P12.rt",
+   "code": "P12",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P12_rt",
+   "path": "luts/pro/olut_P12_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 400 VC",
+   "sourceTitle": "Kodak Portra 400 VC",
+   "file": "Color/Kodak/Kodak Portra 400 VC 2.png"
+  },
+  {
+   "id": "olut.P13.rt",
+   "code": "P13",
+   "category": "pro",
+   "series": "portra",
+   "lut": "olut_P13_rt",
+   "path": "luts/pro/olut_P13_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 800",
+   "sourceTitle": "Kodak Portra 800",
+   "file": "Color/Kodak/Kodak Portra 800 2.png"
+  },
+  {
+   "id": "olut.P13.rt.hc",
+   "code": "P13",
+   "category": "pro",
+   "series": "portra",
+   "variant": "高反差",
+   "lut": "olut_P13_rt_hc",
+   "path": "luts/pro/olut_P13_rt_hc.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Kodak Portra 800",
+   "sourceTitle": "Kodak Portra 800 HC",
+   "file": "Color/Kodak/Kodak Portra 800 HC.png"
+  },
+  {
+   "id": "olut.S01.rt",
+   "code": "S01",
+   "category": "slide",
+   "series": "precisa",
+   "lut": "olut_S01_rt",
+   "path": "luts/slide/olut_S01_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片",
+   "reference": "Agfa Precisa 100",
+   "sourceTitle": "Agfa Precisa 100",
+   "file": "Color/Agfa/Agfa Precisa 100.png"
+  },
+  {
+   "id": "olut.D01.rt",
+   "code": "D01",
+   "category": "daily",
+   "series": "ultra_color",
+   "lut": "olut_D01_rt",
+   "path": "luts/daily/olut_D01_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Agfa Ultra Color 100",
+   "sourceTitle": "Agfa Ultra Color 100",
+   "file": "Color/Agfa/Agfa Ultra Color 100.png"
+  },
+  {
+   "id": "olut.D03.rt",
+   "code": "D03",
+   "category": "daily",
+   "series": "vista",
+   "lut": "olut_D03_rt",
+   "path": "luts/daily/olut_D03_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片",
+   "reference": "Agfa Vista 200",
+   "sourceTitle": "Agfa Vista 200",
+   "file": "Color/Agfa/Agfa Vista 200.png"
+  },
+  {
+   "id": "olut.X06.rt",
+   "code": "X06",
+   "category": "experimental",
+   "series": "redscale",
+   "lut": "olut_X06_rt",
+   "path": "luts/experimental/olut_X06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "彩色负片（红阶）",
+   "reference": "Lomography Redscale 100",
+   "sourceTitle": "Lomography Redscale 100",
+   "file": "Color/Lomography/Lomography Redscale 100.png"
+  },
+  {
+   "id": "olut.X07.rt",
+   "code": "X07",
+   "category": "experimental",
+   "series": "x_pro",
+   "lut": "olut_X07_rt",
+   "path": "luts/experimental/olut_X07_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "反转片（交叉冲洗）",
+   "reference": "Lomography X-Pro Slide 200",
+   "sourceTitle": "Lomography X-Pro Slide 200",
+   "file": "Color/Lomography/Lomography X-Pro Slide 200.png"
+  },
+  {
+   "id": "olut.I07.rt",
+   "code": "I07",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I07_rt",
+   "path": "luts/instant/olut_I07_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid 669",
+   "sourceTitle": "Polaroid 669",
+   "file": "Color/Polaroid/Polaroid 669 3.png"
+  },
+  {
+   "id": "olut.I07.rt.cold",
+   "code": "I07",
+   "category": "instant",
+   "series": "pack_film",
+   "variant": "冷调",
+   "lut": "olut_I07_rt_cold",
+   "path": "luts/instant/olut_I07_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid 669",
+   "sourceTitle": "Polaroid 669 Cold",
+   "file": "Color/Polaroid/Polaroid 669 Cold 3.png"
+  },
+  {
+   "id": "olut.I09.rt",
+   "code": "I09",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I09_rt",
+   "path": "luts/instant/olut_I09_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid 690",
+   "sourceTitle": "Polaroid 690",
+   "file": "Color/Polaroid/Polaroid 690 3.png"
+  },
+  {
+   "id": "olut.I09.rt.cold",
+   "code": "I09",
+   "category": "instant",
+   "series": "pack_film",
+   "variant": "冷调",
+   "lut": "olut_I09_rt_cold",
+   "path": "luts/instant/olut_I09_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid 690",
+   "sourceTitle": "Polaroid 690 Cold",
+   "file": "Color/Polaroid/Polaroid 690 Cold 3.png"
+  },
+  {
+   "id": "olut.I09.rt.warm",
+   "code": "I09",
+   "category": "instant",
+   "series": "pack_film",
+   "variant": "暖调",
+   "lut": "olut_I09_rt_warm",
+   "path": "luts/instant/olut_I09_rt_warm.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid 690",
+   "sourceTitle": "Polaroid 690 Warm",
+   "file": "Color/Polaroid/Polaroid 690 Warm 3.png"
+  },
+  {
+   "id": "olut.I10.rt.cold",
+   "code": "I10",
+   "category": "instant",
+   "series": "integral",
+   "variant": "冷调",
+   "lut": "olut_I10_rt_cold",
+   "path": "luts/instant/olut_I10_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-100UV+",
+   "sourceTitle": "Polaroid PX-100UV+ Cold",
+   "file": "Color/Polaroid/Polaroid PX-100UV+ Cold 3.png"
+  },
+  {
+   "id": "olut.I10.rt.warm",
+   "code": "I10",
+   "category": "instant",
+   "series": "integral",
+   "variant": "暖调",
+   "lut": "olut_I10_rt_warm",
+   "path": "luts/instant/olut_I10_rt_warm.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-100UV+",
+   "sourceTitle": "Polaroid PX-100UV+ Warm",
+   "file": "Color/Polaroid/Polaroid PX-100UV+ Warm 3.png"
+  },
+  {
+   "id": "olut.I11.rt",
+   "code": "I11",
+   "category": "instant",
+   "series": "integral",
+   "lut": "olut_I11_rt",
+   "path": "luts/instant/olut_I11_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-680",
+   "sourceTitle": "Polaroid PX-680",
+   "file": "Color/Polaroid/Polaroid PX-680 3.png"
+  },
+  {
+   "id": "olut.I11.rt.cold",
+   "code": "I11",
+   "category": "instant",
+   "series": "integral",
+   "variant": "冷调",
+   "lut": "olut_I11_rt_cold",
+   "path": "luts/instant/olut_I11_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-680",
+   "sourceTitle": "Polaroid PX-680 Cold",
+   "file": "Color/Polaroid/Polaroid PX-680 Cold 3.png"
+  },
+  {
+   "id": "olut.I11.rt.warm",
+   "code": "I11",
+   "category": "instant",
+   "series": "integral",
+   "variant": "暖调",
+   "lut": "olut_I11_rt_warm",
+   "path": "luts/instant/olut_I11_rt_warm.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-680",
+   "sourceTitle": "Polaroid PX-680 Warm",
+   "file": "Color/Polaroid/Polaroid PX-680 Warm 3.png"
+  },
+  {
+   "id": "olut.I12.rt",
+   "code": "I12",
+   "category": "instant",
+   "series": "integral",
+   "lut": "olut_I12_rt",
+   "path": "luts/instant/olut_I12_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-70",
+   "sourceTitle": "Polaroid PX-70",
+   "file": "Color/Polaroid/Polaroid PX-70 3.png"
+  },
+  {
+   "id": "olut.I12.rt.cold",
+   "code": "I12",
+   "category": "instant",
+   "series": "integral",
+   "variant": "冷调",
+   "lut": "olut_I12_rt_cold",
+   "path": "luts/instant/olut_I12_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-70",
+   "sourceTitle": "Polaroid PX-70 Cold",
+   "file": "Color/Polaroid/Polaroid PX-70 Cold 3.png"
+  },
+  {
+   "id": "olut.I12.rt.warm",
+   "code": "I12",
+   "category": "instant",
+   "series": "integral",
+   "variant": "暖调",
+   "lut": "olut_I12_rt_warm",
+   "path": "luts/instant/olut_I12_rt_warm.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid PX-70",
+   "sourceTitle": "Polaroid PX-70 Warm",
+   "file": "Color/Polaroid/Polaroid PX-70 Warm 3.png"
+  },
+  {
+   "id": "olut.I13.rt",
+   "code": "I13",
+   "category": "instant",
+   "series": "polachrome",
+   "lut": "olut_I13_rt",
+   "path": "luts/instant/olut_I13_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显反转片",
+   "reference": "Polaroid Polachrome",
+   "sourceTitle": "Polaroid Polachrome",
+   "file": "Color/Polaroid/Polaroid Polachrome.png"
+  },
+  {
+   "id": "olut.I14.rt",
+   "code": "I14",
+   "category": "instant",
+   "series": "integral",
+   "lut": "olut_I14_rt",
+   "path": "luts/instant/olut_I14_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid Time Zero (Expired)",
+   "sourceTitle": "Polaroid Time Zero (Expired)",
+   "file": "Color/Polaroid/Polaroid Time Zero (Expired) 4.png"
+  },
+  {
+   "id": "olut.I14.rt.cold",
+   "code": "I14",
+   "category": "instant",
+   "series": "integral",
+   "variant": "冷调",
+   "lut": "olut_I14_rt_cold",
+   "path": "luts/instant/olut_I14_rt_cold.lut16",
+   "source": "rawtherapee",
+   "kind": "即显",
+   "reference": "Polaroid Time Zero (Expired)",
+   "sourceTitle": "Polaroid Time Zero (Expired) Cold",
+   "file": "Color/Polaroid/Polaroid Time Zero (Expired) Cold 4.png"
+  },
+  {
+   "id": "olut.B01.rt",
+   "code": "B01",
+   "category": "bw",
+   "series": "apx",
+   "lut": "olut_B01_rt",
+   "path": "luts/bw/olut_B01_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Agfa APX 100",
+   "sourceTitle": "Agfa APX 100",
+   "file": "Black-and-White/Agfa/Agfa APX 100.png"
+  },
+  {
+   "id": "olut.B02.rt",
+   "code": "B02",
+   "category": "bw",
+   "series": "apx",
+   "lut": "olut_B02_rt",
+   "path": "luts/bw/olut_B02_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Agfa APX 25",
+   "sourceTitle": "Agfa APX 25",
+   "file": "Black-and-White/Agfa/Agfa APX 25.png"
+  },
+  {
+   "id": "olut.I03.rt",
+   "code": "I03",
+   "category": "instant",
+   "series": "fp",
+   "lut": "olut_I03_rt",
+   "path": "luts/instant/olut_I03_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Fujifilm FP-3000B",
+   "sourceTitle": "Fuji FP-3000b",
+   "file": "Black-and-White/Fuji/Fuji FP-3000b 3.png"
+  },
+  {
+   "id": "olut.I03.rt.hc",
+   "code": "I03",
+   "category": "instant",
+   "series": "fp",
+   "variant": "高反差",
+   "lut": "olut_I03_rt_hc",
+   "path": "luts/instant/olut_I03_rt_hc.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Fujifilm FP-3000B",
+   "sourceTitle": "Fuji FP-3000b HC",
+   "file": "Black-and-White/Fuji/Fuji FP-3000b HC.png"
+  },
+  {
+   "id": "olut.I03.rt.neg",
+   "code": "I03",
+   "category": "instant",
+   "series": "fp",
+   "variant": "负片版",
+   "lut": "olut_I03_rt_neg",
+   "path": "luts/instant/olut_I03_rt_neg.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Fujifilm FP-3000B",
+   "sourceTitle": "Fuji FP-3000b Negative",
+   "file": "Black-and-White/Fuji/Fuji FP-3000b Negative 3.png"
+  },
+  {
+   "id": "olut.I03.rt.neg_early",
+   "code": "I03",
+   "category": "instant",
+   "series": "fp",
+   "variant": "早期负片版",
+   "lut": "olut_I03_rt_neg_early",
+   "path": "luts/instant/olut_I03_rt_neg_early.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Fujifilm FP-3000B",
+   "sourceTitle": "Fuji FP-3000b Negative Early",
+   "file": "Black-and-White/Fuji/Fuji FP-3000b Negative Early.png"
+  },
+  {
+   "id": "olut.B03.rt",
+   "code": "B03",
+   "category": "bw",
+   "series": "neopan",
+   "lut": "olut_B03_rt",
+   "path": "luts/bw/olut_B03_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Fuji Neopan 1600",
+   "sourceTitle": "Fuji Neopan 1600",
+   "file": "Black-and-White/Fuji/Fuji Neopan 1600 2.png"
+  },
+  {
+   "id": "olut.B04.rt",
+   "code": "B04",
+   "category": "bw",
+   "series": "neopan",
+   "lut": "olut_B04_rt",
+   "path": "luts/bw/olut_B04_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Fuji Neopan Acros 100",
+   "sourceTitle": "Fuji Neopan Acros 100",
+   "file": "Black-and-White/Fuji/Fuji Neopan Acros 100.png"
+  },
+  {
+   "id": "olut.B05.rt",
+   "code": "B05",
+   "category": "bw",
+   "series": "delta",
+   "lut": "olut_B05_rt",
+   "path": "luts/bw/olut_B05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford Delta 100",
+   "sourceTitle": "Ilford Delta 100",
+   "file": "Black-and-White/Ilford/Ilford Delta 100.png"
+  },
+  {
+   "id": "olut.B06.rt",
+   "code": "B06",
+   "category": "bw",
+   "series": "delta",
+   "lut": "olut_B06_rt",
+   "path": "luts/bw/olut_B06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford Delta 3200",
+   "sourceTitle": "Ilford Delta 3200",
+   "file": "Black-and-White/Ilford/Ilford Delta 3200 2.png"
+  },
+  {
+   "id": "olut.B07.rt",
+   "code": "B07",
+   "category": "bw",
+   "series": "delta",
+   "lut": "olut_B07_rt",
+   "path": "luts/bw/olut_B07_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford Delta 400",
+   "sourceTitle": "Ilford Delta 400",
+   "file": "Black-and-White/Ilford/Ilford Delta 400.png"
+  },
+  {
+   "id": "olut.B08.rt",
+   "code": "B08",
+   "category": "bw",
+   "series": "fp4",
+   "lut": "olut_B08_rt",
+   "path": "luts/bw/olut_B08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford FP4 Plus 125",
+   "sourceTitle": "Ilford FP4 Plus 125",
+   "file": "Black-and-White/Ilford/Ilford FP4 Plus 125.png"
+  },
+  {
+   "id": "olut.B09.rt.old",
+   "code": "B09",
+   "category": "bw",
+   "series": "hp5",
+   "variant": "旧版",
+   "lut": "olut_B09_rt_old",
+   "path": "luts/bw/olut_B09_rt_old.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford HP5 Plus 400",
+   "sourceTitle": "Ilford HP5",
+   "file": "Black-and-White/Ilford/Ilford HP5 2.png"
+  },
+  {
+   "id": "olut.B09.rt",
+   "code": "B09",
+   "category": "bw",
+   "series": "hp5",
+   "lut": "olut_B09_rt",
+   "path": "luts/bw/olut_B09_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford HP5 Plus 400",
+   "sourceTitle": "Ilford HP5 Plus 400",
+   "file": "Black-and-White/Ilford/Ilford HP5 Plus 400.png"
+  },
+  {
+   "id": "olut.B10.rt",
+   "code": "B10",
+   "category": "bw",
+   "series": "hps",
+   "lut": "olut_B10_rt",
+   "path": "luts/bw/olut_B10_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford HPS 800",
+   "sourceTitle": "Ilford HPS 800",
+   "file": "Black-and-White/Ilford/Ilford HPS 800.png"
+  },
+  {
+   "id": "olut.B11.rt",
+   "code": "B11",
+   "category": "bw",
+   "series": "pan_f",
+   "lut": "olut_B11_rt",
+   "path": "luts/bw/olut_B11_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford Pan F Plus 50",
+   "sourceTitle": "Ilford Pan F Plus 50",
+   "file": "Black-and-White/Ilford/Ilford Pan F Plus 50.png"
+  },
+  {
+   "id": "olut.B12.rt",
+   "code": "B12",
+   "category": "bw",
+   "series": "xp2",
+   "lut": "olut_B12_rt",
+   "path": "luts/bw/olut_B12_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Ilford XP2",
+   "sourceTitle": "Ilford XP2",
+   "file": "Black-and-White/Ilford/Ilford XP2.png"
+  },
+  {
+   "id": "olut.B13.rt",
+   "code": "B13",
+   "category": "bw",
+   "series": "bw400cn",
+   "lut": "olut_B13_rt",
+   "path": "luts/bw/olut_B13_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak BW 400 CN",
+   "sourceTitle": "Kodak BW 400 CN",
+   "file": "Black-and-White/Kodak/Kodak BW 400 CN.png"
+  },
+  {
+   "id": "olut.X05.rt",
+   "code": "X05",
+   "category": "experimental",
+   "series": "hie",
+   "lut": "olut_X05_rt",
+   "path": "luts/experimental/olut_X05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak HIE (HS Infra)",
+   "sourceTitle": "Kodak HIE (HS Infra)",
+   "file": "Black-and-White/Kodak/Kodak HIE (HS Infra).png"
+  },
+  {
+   "id": "olut.B15.rt",
+   "code": "B15",
+   "category": "bw",
+   "series": "t_max",
+   "lut": "olut_B15_rt",
+   "path": "luts/bw/olut_B15_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak T-Max 100",
+   "sourceTitle": "Kodak T-Max 100",
+   "file": "Black-and-White/Kodak/Kodak T-Max 100.png"
+  },
+  {
+   "id": "olut.B16.rt",
+   "code": "B16",
+   "category": "bw",
+   "series": "t_max",
+   "lut": "olut_B16_rt",
+   "path": "luts/bw/olut_B16_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak T-Max 400",
+   "sourceTitle": "Kodak T-Max 400",
+   "file": "Black-and-White/Kodak/Kodak T-Max 400.png"
+  },
+  {
+   "id": "olut.B17.rt",
+   "code": "B17",
+   "category": "bw",
+   "series": "t_max",
+   "lut": "olut_B17_rt",
+   "path": "luts/bw/olut_B17_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak TMAX 3200",
+   "sourceTitle": "Kodak TMAX 3200",
+   "file": "Black-and-White/Kodak/Kodak TMAX 3200 2.png"
+  },
+  {
+   "id": "olut.B18.rt",
+   "code": "B18",
+   "category": "bw",
+   "series": "tri_x",
+   "lut": "olut_B18_rt",
+   "path": "luts/bw/olut_B18_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Kodak Tri-X 400",
+   "sourceTitle": "Kodak TRI-X 400",
+   "file": "Black-and-White/Kodak/Kodak TRI-X 400 2.png"
+  },
+  {
+   "id": "olut.I04.rt",
+   "code": "I04",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I04_rt",
+   "path": "luts/instant/olut_I04_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 664",
+   "sourceTitle": "Polaroid 664",
+   "file": "Black-and-White/Polaroid/Polaroid 664.png"
+  },
+  {
+   "id": "olut.I05.rt",
+   "code": "I05",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I05_rt",
+   "path": "luts/instant/olut_I05_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 665",
+   "sourceTitle": "Polaroid 665",
+   "file": "Black-and-White/Polaroid/Polaroid 665 3.png"
+  },
+  {
+   "id": "olut.I05.rt.neg",
+   "code": "I05",
+   "category": "instant",
+   "series": "pack_film",
+   "variant": "负片版",
+   "lut": "olut_I05_rt_neg",
+   "path": "luts/instant/olut_I05_rt_neg.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 665",
+   "sourceTitle": "Polaroid 665 Negative",
+   "file": "Black-and-White/Polaroid/Polaroid 665 Negative 2.png"
+  },
+  {
+   "id": "olut.I05.rt.neg_hc",
+   "code": "I05",
+   "category": "instant",
+   "series": "pack_film",
+   "variant": "负片高反差",
+   "lut": "olut_I05_rt_neg_hc",
+   "path": "luts/instant/olut_I05_rt_neg_hc.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 665",
+   "sourceTitle": "Polaroid 665 Negative HC",
+   "file": "Black-and-White/Polaroid/Polaroid 665 Negative HC.png"
+  },
+  {
+   "id": "olut.I06.rt",
+   "code": "I06",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I06_rt",
+   "path": "luts/instant/olut_I06_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 667",
+   "sourceTitle": "Polaroid 667",
+   "file": "Black-and-White/Polaroid/Polaroid 667.png"
+  },
+  {
+   "id": "olut.I08.rt",
+   "code": "I08",
+   "category": "instant",
+   "series": "pack_film",
+   "lut": "olut_I08_rt",
+   "path": "luts/instant/olut_I08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "即显（黑白）",
+   "reference": "Polaroid 672",
+   "sourceTitle": "Polaroid 672",
+   "file": "Black-and-White/Polaroid/Polaroid 672.png"
+  },
+  {
+   "id": "olut.X08.rt",
+   "code": "X08",
+   "category": "experimental",
+   "series": "rollei_ir",
+   "lut": "olut_X08_rt",
+   "path": "luts/experimental/olut_X08_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Rollei IR 400",
+   "sourceTitle": "Rollei IR 400",
+   "file": "Black-and-White/Rollei/Rollei IR 400.png"
+  },
+  {
+   "id": "olut.B19.rt",
+   "code": "B19",
+   "category": "bw",
+   "series": "ortho",
+   "lut": "olut_B19_rt",
+   "path": "luts/bw/olut_B19_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Rollei Ortho 25",
+   "sourceTitle": "Rollei Ortho 25",
+   "file": "Black-and-White/Rollei/Rollei Ortho 25.png"
+  },
+  {
+   "id": "olut.B20.rt",
+   "code": "B20",
+   "category": "bw",
+   "series": "retro",
+   "lut": "olut_B20_rt",
+   "path": "luts/bw/olut_B20_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Rollei Retro 100 Tonal",
+   "sourceTitle": "Rollei Retro 100 Tonal",
+   "file": "Black-and-White/Rollei/Rollei Retro 100 Tonal.png"
+  },
+  {
+   "id": "olut.B21.rt",
+   "code": "B21",
+   "category": "bw",
+   "series": "retro",
+   "lut": "olut_B21_rt",
+   "path": "luts/bw/olut_B21_rt.lut16",
+   "source": "rawtherapee",
+   "kind": "黑白负片",
+   "reference": "Rollei Retro 80s",
+   "sourceTitle": "Rollei Retro 80s",
+   "file": "Black-and-White/Rollei/Rollei Retro 80s.png"
+  }
+ ],
+ "files": [
+  {
+   "path": "luts/daily/olut_D10_sk.lut16",
+   "size": 215630,
+   "sha256": "119fbe821dd8cd464db885f31599d3fed4751aabc8f06621a722ef4d1392412d",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/pro/olut_P03_sk.lut16",
+   "size": 215630,
+   "sha256": "a6f82ea7ad8e01aa949098aeab7e3184ddb15a92812b11b83e66ae710b996b54",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/daily/olut_D12_sk.lut16",
+   "size": 215630,
+   "sha256": "49d4b56cb8fb83decf55bf4a8424aede84d92112024f287911582828ad70fb79",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/pro/olut_P05_sk.lut16",
+   "size": 215630,
+   "sha256": "181ce4aaa68e3ef77e6a4bf6ca014dbabaa5800d8c78ce76724a98a9e67d2be5",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/daily/olut_D17_sk.lut16",
+   "size": 215630,
+   "sha256": "7cca07d47c8668423f9d1eddd4eaee647dc3ea1ab8d97491472eefc37c3034b4",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/pro/olut_P06_sk.lut16",
+   "size": 215630,
+   "sha256": "2adc96d526254b81ac2ba27d7d677cda5ecfdb4b16345ff7ccc3c950909a10cf",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/pro/olut_P09_sk.lut16",
+   "size": 215630,
+   "sha256": "aabebbf1adece84929900d4ac57c4fa5d27fe1658c101458277b3f99bd49e5dd",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/pro/olut_P13_sk.lut16",
+   "size": 215630,
+   "sha256": "0d358e02aaf78e86d76d28a59f71f59004a8ff997d26e43370dff3aebe341e61",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/daily/olut_D18_sk.lut16",
+   "size": 215630,
+   "sha256": "73845754c4c46289014e60c6a4d9320956e41abd3e960951663e1307f95caa9b",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/cine/olut_C09_sk.lut16",
+   "size": 215630,
+   "sha256": "268e7d2bafb0585c49c8e5d9be41a7fefe91591f97dbb306b0cd1ffcd830ff8e",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/cine/olut_C11_sk.lut16",
+   "size": 215630,
+   "sha256": "5ce1d124d25ac90f95a97805cc7b0547177ce99bc3aa2121a83bc025cbc9bfc0",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/cine/olut_C12_sk.lut16",
+   "size": 215630,
+   "sha256": "5b02f524ac94746c55db0bc782638e9adf392be17957266eda3946618d1875cb",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/cine/olut_C13_sk.lut16",
+   "size": 215630,
+   "sha256": "c2ab04db3cb1e78be9f33a96a8f81dd8d852067c8a2b95ce30e5a3d50204721e",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/cine/olut_C14_sk.lut16",
+   "size": 215630,
+   "sha256": "67e921f8a2ccc4c729cf2cebd52b3b945f3f704a20a8a2ebaaf29e49261cbbf0",
+   "source": "spektrafilm"
+  },
+  {
+   "path": "luts/daily/olut_D02_sl.lut16",
+   "size": 215630,
+   "sha256": "55e2f6dd7dacd035c4f4f0d5e6da894a8ba7de9f6a720b86d695aa41ccf193a5",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D10_sl.lut16",
+   "size": 215630,
+   "sha256": "7fc345fb1185afee5a1b3ef06576cdf5ffff2e3245aa4e05e956cc46b52e66d4",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C01_sl.lut16",
+   "size": 215630,
+   "sha256": "1a110a7f120ab8c3c5fb68579b28f2fd9e0c152980785ca4c7cc2522e188231d",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C02_sl.lut16",
+   "size": 215630,
+   "sha256": "b2bffd63d85d93ae68261e37f6155f3eb9d4b6600f3999e4da79f4d85e104af4",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/instant/olut_I02_sl.lut16",
+   "size": 215630,
+   "sha256": "c02bbe9544e72ebfe6bee764508ab67ec16c94d3861dbf8b1915802fb26a913b",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/instant/olut_I01_sl.lut16",
+   "size": 215630,
+   "sha256": "f10e4649893e316356a9837e789dc1138997699e4eda1063d8d9ad4566164a0c",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D04_sl.lut16",
+   "size": 215630,
+   "sha256": "8d2076c1ec1ed65a56b7114c9357d679f6351d3411bc4d93abcb4de5b048cdbe",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P01_sl.lut16",
+   "size": 215630,
+   "sha256": "1df1ac55d0a1e8f981f26e76882110835b6d9398818c4cd25c9814eb0f7b9540",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P02_sl.lut16",
+   "size": 215630,
+   "sha256": "a439af890d57dda8786c678d7aef5b5c0f3a2e6209a4ca97a0bc85cf287c262c",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P03_sl.lut16",
+   "size": 215630,
+   "sha256": "3f057da4814b6d81d6ae18b30710c98a62839a71bae0c1bc962fe1fd13d9eb13",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/slide/olut_S06_sl.lut16",
+   "size": 215630,
+   "sha256": "ead56dc671e5132f96c49bf52f043dca9bd931f24ee127064b2d6fedcf8078ec",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D11_sl.lut16",
+   "size": 215630,
+   "sha256": "69ba84bb5393d167be2b731c89ad85a65b3010f458769720ccdc7fbe57bfa368",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D12_sl.lut16",
+   "size": 215630,
+   "sha256": "ea26e45c3b33e4ad4b3449339e02aa0f36861d8cc01d4ff10640329f8dc0f426",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/slide/olut_S08_sl.lut16",
+   "size": 215630,
+   "sha256": "98e779fc4e4f58c5491afee43191b84138486acaabbd5fd979e312f8e4c51288",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/slide/olut_S16_sl.lut16",
+   "size": 215630,
+   "sha256": "3d6131152b31e9560e547662ceac5c7133b777e2385a70bbbc12e15437a2191b",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/bw/olut_B14_sl.lut16",
+   "size": 215630,
+   "sha256": "4e72425afd7abec263b8bacf79b9d2a1a519133b121895813266819187aee995",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C06_sl.lut16",
+   "size": 215630,
+   "sha256": "28697bc4ae079880d1c253ba8cf8a44ffcee6c91ef61957567c8c825e2fa23ad",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C05_sl.lut16",
+   "size": 215630,
+   "sha256": "1c9cdec50383a1eb93811d11dbf18ebe5ceef74e3d1b36890bb105fd734e7614",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C07_sl.lut16",
+   "size": 215630,
+   "sha256": "cfcc4a14a511b9e56292fe1a6da662f604c13e9461497e1482138d97acd4984c",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C08_sl.lut16",
+   "size": 215630,
+   "sha256": "a25e5f1dccafd0afdc7775b091ac4892d1bcad6de8eb410ecd136a4af0fbbb95",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/experimental/olut_X02_sl.lut16",
+   "size": 215630,
+   "sha256": "3affcdf037fd02fe6e8ed6c86f2fc59418117ce2cda52b980795f470087fddcf",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/experimental/olut_X03_sl.lut16",
+   "size": 215630,
+   "sha256": "c4434a37ad8bc87013c89909d5b7937db3f3067d16c781387407ef378bf99c8e",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C03_sl.lut16",
+   "size": 215630,
+   "sha256": "1a53cc6cf75357840d37a934c260889e7493099eda1b916bce61d9ca88345b6b",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C04_sl.lut16",
+   "size": 215630,
+   "sha256": "09f9be59f2ce9d083f8d0d5be1e28881568022192539822dc1e2379f30eae63c",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/slide/olut_S11_sl.lut16",
+   "size": 215630,
+   "sha256": "b7837a43a9218d3be6329302f5b3935e076c00a4fe6fd080d826d97eae5f8b1e",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P05_sl.lut16",
+   "size": 215630,
+   "sha256": "6e32283eec9e331bb71df54ba84602a0d4050700888cdbf83df91cdfcb4de9e6",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D17_sl.lut16",
+   "size": 215630,
+   "sha256": "c225f3e1279c5b6ee93db6a40a43d56ec770ee5e9ba8f58884a59c37d2071c0e",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P06_sl.lut16",
+   "size": 215630,
+   "sha256": "2df420b8b4f850cd5179ccc5fcd36225db2819f68a7232952946dca5e0bce78a",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P09_sl.lut16",
+   "size": 215630,
+   "sha256": "eca04874d671c1f067306c106a345194326c80515d77b197ad30d685fd78538f",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P13_sl.lut16",
+   "size": 215630,
+   "sha256": "3f54ceaf895096b49b7d18c76871027fec27630adb29e2b9de1205e400f53fbe",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/bw/olut_B18_sl.lut16",
+   "size": 215630,
+   "sha256": "a481b4fa9fe69fffcd84ebc099858cfcc7584a155fe8a019201d16a99124d6be",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/daily/olut_D18_sl.lut16",
+   "size": 215630,
+   "sha256": "3b9059f1341a79df86b60c075b8789e07889acd5393920aa27fc3714fed8ca7a",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P14_sl.lut16",
+   "size": 215630,
+   "sha256": "ce6b736c6a37e15f10472783ee41ccf5112f3a37551aada1e532b36930bffcb3",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C09_sl.lut16",
+   "size": 215630,
+   "sha256": "683fa8a5368fc807ad63d8f84fc63d3c27de4cbec7789051314d9601d01fcba6",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C10_sl.lut16",
+   "size": 215630,
+   "sha256": "d21b4f3ec6a7cf52c02d6e7e29ffc429cf67c5382810322fa4a732fa67ec20cf",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C11_sl.lut16",
+   "size": 215630,
+   "sha256": "b5d0f877f5de517d6b32e7876eb02916864eef17e76612e143f197f1b7989403",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C12_sl.lut16",
+   "size": 215630,
+   "sha256": "e0df866bb30fa20f26dfe2ca38f67e369748c53b9e1142bbffd17218f4300ac6",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C13_sl.lut16",
+   "size": 215630,
+   "sha256": "bad36a02c0bc0805bfe49643fb84df91228c9ea36b75ca8e6954e860a7349511",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/cine/olut_C14_sl.lut16",
+   "size": 215630,
+   "sha256": "607980524d534db6fae978ec3f998719c15ff1760918c5f6f8613cbb510c0991",
+   "source": "spectral-film-lut"
+  },
+  {
+   "path": "luts/pro/olut_P01_rt.lut16",
+   "size": 215630,
+   "sha256": "38200e04e8b9801459ede21445bd4d50aa6b14c6bd53f09b6cf9614ea063ffab",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P03_rt.lut16",
+   "size": 215630,
+   "sha256": "e9035c2cbfb7b52c58a7fe111944b6acc0b97a87a5389af9543c191163e332c0",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P04_rt.lut16",
+   "size": 215630,
+   "sha256": "2f632174c83c8d27c4dba45add0f4b3859d2a332cbf387a6f49a2141a07fa1cf",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S05_rt_generic.lut16",
+   "size": 215630,
+   "sha256": "e7e4606f7151025c2997c7b05d5b584c26819383ad98f53754a5083cd8e98f6a",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S05_rt.lut16",
+   "size": 215630,
+   "sha256": "831d15a912e3608f7966820fda44163b7557163109a2aed2660547dd77fa731d",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I02_rt.lut16",
+   "size": 215630,
+   "sha256": "939d0df06b19499a4b2662e235c2347defcff2941371f23b837a81a1ab62b9d8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I02_rt_cool.lut16",
+   "size": 215630,
+   "sha256": "d4fdc6ad2649d3662ece31eb1d6e30cd45af756d2d91e39418f94aa9d703f13e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I02_rt_neg.lut16",
+   "size": 215630,
+   "sha256": "8e214868b447e8c20fa7f5873c7244d79ee3d6534fc8600ad0475a1313991e3b",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S06_rt_generic.lut16",
+   "size": 215630,
+   "sha256": "1dc36d1ffbcd70cedfec2f73ee09f47d6b3d63d151161647b52001154b1e53b3",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S06_rt.lut16",
+   "size": 215630,
+   "sha256": "02ffcf556f4ebffb886b65005bfdd814763433186f81845b39b882f39f0b0cae",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S02_rt.lut16",
+   "size": 215630,
+   "sha256": "a8521272e50b4c48a7869f055f8797ca6e774996f9825a8d9bfb48b484336181",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S03_rt.lut16",
+   "size": 215630,
+   "sha256": "1efca93054e80c9ed6fa080bad08c87c6023df3ebb020ce88eedfb314e1ac6c0",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S04_rt.lut16",
+   "size": 215630,
+   "sha256": "5087bf2cb5e625f4ddabf54dfb61107c0991bda6e7215f1b0f7da349261b3dda",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D05_rt.lut16",
+   "size": 215630,
+   "sha256": "8fca89164ad2ba9cb7ba0b7f5826ad0ed43c633217756779e8fc71087c80183e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D06_rt.lut16",
+   "size": 215630,
+   "sha256": "fe8e2cc3a1147fdfb0ec6884cb77d30a316f1c89939e52ae64a9005394d91d24",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X01_rt.lut16",
+   "size": 215630,
+   "sha256": "e1a978fd0258b8e37767f9fdee68aea91046d86735bc3462f812f701f543cf45",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D07_rt.lut16",
+   "size": 215630,
+   "sha256": "e7d86982ba530a1323014d80eaf1379363df578490aed58098d9fa199f159344",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D12_rt.lut16",
+   "size": 215630,
+   "sha256": "0a974c1d7c286629d14b8966937553f78a8f4efe2ace011622bddd021eda7fe4",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D08_rt.lut16",
+   "size": 215630,
+   "sha256": "c242c3b72975ca202e0b0d1d8c285d107ceafec8e6cbb540251e08c51ab3000e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D09_rt.lut16",
+   "size": 215630,
+   "sha256": "d169ab0c4b1cf396acdecf060dda4e83925797b567010480e2d725103319b977",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D11_rt.lut16",
+   "size": 215630,
+   "sha256": "42c7f1fed43ae2fbd2f2c66dea02c8bcb8bcc059989f2583c8d62734a2e90591",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D13_rt.lut16",
+   "size": 215630,
+   "sha256": "d6230b1cabca767c2222aff5878b6e189e5078714e4f91d30da7dffb79d4a101",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S07_rt_generic.lut16",
+   "size": 215630,
+   "sha256": "d5ed6c564cb7d01ac8a81d5c9dcc579b511b0ce75ed5ceeacd9ed1ff62686e88",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S08_rt.lut16",
+   "size": 215630,
+   "sha256": "1d116036c93c17a4a11762071ea6fcbd424a4163b8543b5a14dd52e40c67f4d8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S09_rt.lut16",
+   "size": 215630,
+   "sha256": "b8a575875176da377db628c3fe8201a5050157e3baa4e8b99a195b41bd16c6f6",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S10_rt_generic.lut16",
+   "size": 215630,
+   "sha256": "65846f75f2c858e1880b0ab2126e35f3456557cd4b46f4021bfa6d8c2c0998ea",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S10_rt.lut16",
+   "size": 215630,
+   "sha256": "dfad38a811f38668b89c90ccbfb32c2fbe5bacdf708d1a2abe56910b86bc8ba8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P05_rt.lut16",
+   "size": 215630,
+   "sha256": "b5ca9264e481a3d8089e48b16aea31940abc012758f416a558073ae447c0e81a",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X04_rt.lut16",
+   "size": 215630,
+   "sha256": "f3e84c484184bb479a9474f731f8f4b9210aeb1f1b2779c486d631a1f844a087",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S12_rt.lut16",
+   "size": 215630,
+   "sha256": "e9c41803ad05d8463b860861a203b65e1666fdfe271601b9af6dc37099bf11e0",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S13_rt.lut16",
+   "size": 215630,
+   "sha256": "b572952f7d02d13dbffc704614bca0ec8821715d1e26c80bf98f15e9256d2d7b",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D14_rt.lut16",
+   "size": 215630,
+   "sha256": "099966422f42c15ae7f38668bd6c31f0a0ad23caf64c1c9af5cb50857a8240e4",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D15_rt.lut16",
+   "size": 215630,
+   "sha256": "ec29b4da9a6aeda5e4041a42aaf878c08e5946dce38cb6aad6844ba2c950b464",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D16_rt.lut16",
+   "size": 215630,
+   "sha256": "d89ea8eb2976caeedadf07128c42dc848f52d97bc5156679c383b425e4ee812b",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S14_rt.lut16",
+   "size": 215630,
+   "sha256": "c4bfc1b680f7a95ddc977e99fe65b1fead0d570fd031e335e03de041ae5f86a8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S15_rt.lut16",
+   "size": 215630,
+   "sha256": "8988b8e0585d6eeb3e5da9996322b180216ba99671f8f3da4447658d22f69920",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S16_rt_generic.lut16",
+   "size": 215630,
+   "sha256": "3f1dd9a7642688db0768f37e627e89a3d3f5c96130d7e04757257b649dd1a684",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S16_rt.lut16",
+   "size": 215630,
+   "sha256": "cc9c04ee570919f7553807743a5bcefdd8f59b9c609b29a4946668c29cc27c4e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P06_rt.lut16",
+   "size": 215630,
+   "sha256": "27b82b9c2b904bd0265b8212cd1519cc629d063fe655e2708dc8c683ddd0962c",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P07_rt.lut16",
+   "size": 215630,
+   "sha256": "8d9a742c72a3ba1fa471e5b36d7aa0eaf34d68136e19632137d1a76c0a79eb09",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P08_rt.lut16",
+   "size": 215630,
+   "sha256": "e725ad6b8b34feba019f13630735dddd85d89b9272eeca011bf7e7ffbd1aa608",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P09_rt.lut16",
+   "size": 215630,
+   "sha256": "e83f98608d95791dad4afb51e229a84300b780cb6e29ebd65fd05e0e0b819e1c",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P10_rt.lut16",
+   "size": 215630,
+   "sha256": "784946a98352c498482bb9e50a3b2e95fb6e92911b26e56371154ee1a3e910fe",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P11_rt.lut16",
+   "size": 215630,
+   "sha256": "b2000c4b121b34edc6f3470c65374a4d4d495d8950282a51fa3477b1b1497f46",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P12_rt.lut16",
+   "size": 215630,
+   "sha256": "0d26130c3d4ff4c612c1dd9ffe6e46457212129fc71be858aff850e212c933ee",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P13_rt.lut16",
+   "size": 215630,
+   "sha256": "aee909075b12ae2baf6156c1d73c8573cf6eea77b81b240f657c8c176e0518dd",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/pro/olut_P13_rt_hc.lut16",
+   "size": 215630,
+   "sha256": "abd750d188b85138d7d9ad85635200dd59c2a1c328fe8c9fdf436b7b5ec878c2",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/slide/olut_S01_rt.lut16",
+   "size": 215630,
+   "sha256": "d0dd2ba066968dc8b88827cb5e52eaa5891efe0e30daeeef6d35baa18a2af027",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D01_rt.lut16",
+   "size": 215630,
+   "sha256": "c21e59f547ed3e7f4344187473768af73ed08300fcf17b91bac0a1039f98f7ee",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/daily/olut_D03_rt.lut16",
+   "size": 215630,
+   "sha256": "d3fec177e0b9b2949308628065e6001601b56e88012a01ec82fa4da51267fcde",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X06_rt.lut16",
+   "size": 215630,
+   "sha256": "a4964a22426a236c84100f07820438e4a4f58042a377dd5917cca344bb0d256e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X07_rt.lut16",
+   "size": 215630,
+   "sha256": "dc5e4743ac921da78d599a0632c322397e5b94ca246338b9914b63b4331844fa",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I07_rt.lut16",
+   "size": 215630,
+   "sha256": "42f87a9224f03bd12a806408060f89ae19d9e98916e0bc20ebaa1fd73b577486",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I07_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "442901e7021e71be7d1b8f4ac829f1189bd940e06517cdf60ba5ede01009e35c",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I09_rt.lut16",
+   "size": 215630,
+   "sha256": "c21e609c2b5ddfc0e761a4d91b07bb0b9f99b0b0813b64e4cb20c4a440f20815",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I09_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "d68687f75e7e2533125d2cbccfabf0e5fc88dc70d08ad0ccc157b0ba3f6f6e72",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I09_rt_warm.lut16",
+   "size": 215630,
+   "sha256": "8a20ee05a034f2e92e999b216ff68cf4811b11bb6b603e605178ef769089cb5c",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I10_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "6fd0b35429d7fecce73f4e6c248a9fc674f1c467d9230b9abd94117855009af3",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I10_rt_warm.lut16",
+   "size": 215630,
+   "sha256": "14cffde6f8c7e3f21b6618189289accdd8070b7ca7d818ed66aa2b32258d9232",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I11_rt.lut16",
+   "size": 215630,
+   "sha256": "1db013e76f9bf731faee6e1c93274923e8cc334a53c337c007367ec58060cbfe",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I11_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "4ead780fa743a45e8f889197612d43efa9c1bfd1ccba888068c83f5d884a266d",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I11_rt_warm.lut16",
+   "size": 215630,
+   "sha256": "e692f2d1c9768c80c35a0e4d0d973be1bcd3e5c2f3bc5a7590a748ebedc6d3f2",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I12_rt.lut16",
+   "size": 215630,
+   "sha256": "f6130a31b535c2223dbfceb6ba625922618047f159b0e293a869169b51d5157a",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I12_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "067dfe8e1a43a3558f1b64319f3701faa213d41c6841bf75de79c81891187ad4",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I12_rt_warm.lut16",
+   "size": 215630,
+   "sha256": "88163ac0ee000993af48a8b16d369bfa850f2d121b0c718f8315b323ea3b5c7f",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I13_rt.lut16",
+   "size": 215630,
+   "sha256": "5a0f8f913ce39d7115fe6d7fa1dc6759a995d33eb43bacc91619edc670b0d326",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I14_rt.lut16",
+   "size": 215630,
+   "sha256": "c62ba2f84c249fe9b703b0c71921f54a849bd4118d097bf7f3c4b81f47e1ba24",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I14_rt_cold.lut16",
+   "size": 215630,
+   "sha256": "346ace44de1465a9fce177588c8888a77958b6d87b388c5972e3bc3213f612d8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B01_rt.lut16",
+   "size": 215630,
+   "sha256": "c4a8d709a1e1cb056d2f0180756b68566ad85ca2bf275c0f22384734f497916c",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B02_rt.lut16",
+   "size": 215630,
+   "sha256": "1125a73fef7e7bf5c29e52f2deace7d4581f631213d99ab486f0d52e81505113",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I03_rt.lut16",
+   "size": 215630,
+   "sha256": "11418e9e82504c9a9a32aaebd9901510092d7e4e8e98c7a5ebeeeb7b67ff2df3",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I03_rt_hc.lut16",
+   "size": 215630,
+   "sha256": "e05810625c723fc07354fa3284560e8e692b91f2943e73058c523a929d215c8d",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I03_rt_neg.lut16",
+   "size": 215630,
+   "sha256": "b21365a3c33a4b37cc22f8b36da18f4951026e7a854a8a194733d8734492de58",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I03_rt_neg_early.lut16",
+   "size": 215630,
+   "sha256": "e7184fe0a6663f9994c6858a6096925584c75cd908e393d8f7f9f93b4ff62c76",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B03_rt.lut16",
+   "size": 215630,
+   "sha256": "84529b4ce8875a47c2fed23688175c64948a51fdb2301b1bd803d5d7cbf0f270",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B04_rt.lut16",
+   "size": 215630,
+   "sha256": "a8f6bf681bae3236df7947ee7e5aecf3b4198b49bd01527c2a8ead2a755a382e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B05_rt.lut16",
+   "size": 215630,
+   "sha256": "457667900439943be772bf88cdcb685f6c7594693accf8658c8ddc0d24b747a3",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B06_rt.lut16",
+   "size": 215630,
+   "sha256": "813346d5e2e74eb3fc18e211a3a87d567ca178548fc8a35f5542a62d4d3e7ab8",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B07_rt.lut16",
+   "size": 215630,
+   "sha256": "b1163df0ee0ba87bdbc09f9ea15e53e722fd6a49841a961abcfbcea0f3ce21ad",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B08_rt.lut16",
+   "size": 215630,
+   "sha256": "71e516240de36b70bbd1d3e3f4fb5225835caa1b88d1c84524592da3831e07ee",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B09_rt_old.lut16",
+   "size": 215630,
+   "sha256": "8e2ecb0c08a2b3483f68696775a52ee1ebf5ab08d7f7c5c0ab3845d5cad04978",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B09_rt.lut16",
+   "size": 215630,
+   "sha256": "e89377b9885f1aefa694efbd16e084b58bee9945388613df42399e05b95c8a7e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B10_rt.lut16",
+   "size": 215630,
+   "sha256": "e89377b9885f1aefa694efbd16e084b58bee9945388613df42399e05b95c8a7e",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B11_rt.lut16",
+   "size": 215630,
+   "sha256": "5c07e701172ba3a09a5e74b7509e69f68c8cc3623d8a1a0df3469c5d6cb1da1f",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B12_rt.lut16",
+   "size": 215630,
+   "sha256": "fe6061dffc4e04a70af4df2d90587b7abb59fee0b91b491fd8552638ff9cc9c6",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B13_rt.lut16",
+   "size": 215630,
+   "sha256": "1bddf2895f9f2c1a744dc4e402faedb42c16de0327268b56cd95d7d469ae8615",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X05_rt.lut16",
+   "size": 215630,
+   "sha256": "2df1a551692df395edec4d989dde77f10d5fd754b7c5aa343846ac1e203c8b62",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B15_rt.lut16",
+   "size": 215630,
+   "sha256": "645b7e5c48784984cab4c3cfff3a65702d1abec2ffc155ebfd0f3f019248ddf1",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B16_rt.lut16",
+   "size": 215630,
+   "sha256": "33d0bf6960d12a12a3d15019665e7436b91716f8acfcf92a08841dfb02b67dd9",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B17_rt.lut16",
+   "size": 215630,
+   "sha256": "30e732d65d1d5ea6918fcec3428750c4382a65447821c38a93c37825ce7765ee",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B18_rt.lut16",
+   "size": 215630,
+   "sha256": "09b26314e40922f2744c83dbb6d2c0616900ee6e1f0f81aee1bce21c366a8cd6",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I04_rt.lut16",
+   "size": 215630,
+   "sha256": "da62d39551bf505d74379601c5750e2ea269213ccfa7a011c694f88a42e57949",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I05_rt.lut16",
+   "size": 215630,
+   "sha256": "4d1208badc2803e501bb0cbccdee04d5c5172aa8940432bc418f255a61bf3fc5",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I05_rt_neg.lut16",
+   "size": 215630,
+   "sha256": "14189d86788b2cb526c9c9690a07f12ae2c3a6aa492b05a844dfd389d28882c4",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I05_rt_neg_hc.lut16",
+   "size": 215630,
+   "sha256": "68fb6096c8540278bbb01a8fe208c9d26d5ddcf0112534a826cb9e7c33067c37",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I06_rt.lut16",
+   "size": 215630,
+   "sha256": "593923545f0cb41955e0e9ffa2bf587269e04a9203da8e49de2ec39041ade130",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/instant/olut_I08_rt.lut16",
+   "size": 215630,
+   "sha256": "b4f46357c40c32978466817c3791a242a87a5d5f4aaabf471e0d1d8a76de09c0",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/experimental/olut_X08_rt.lut16",
+   "size": 215630,
+   "sha256": "67425bcfeb2a64a4940a4fe8bb4595284de6a4cb38250902fa0548b53cdd1193",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B19_rt.lut16",
+   "size": 215630,
+   "sha256": "e4b61ee5e1e06e1acc99b9412c223c5505cb0111a5e6deddf18d228710516ce9",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B20_rt.lut16",
+   "size": 215630,
+   "sha256": "4e78b7df042ac19b2a882972a764dc4f1b99d7b03c0dc413e7d8a19cf90a0ad2",
+   "source": "rawtherapee"
+  },
+  {
+   "path": "luts/bw/olut_B21_rt.lut16",
+   "size": 215630,
+   "sha256": "1bd63070e6687c191ad90471260a843a5472d69a7b1df8caed939ee973025902",
+   "source": "rawtherapee"
+  }
+ ],
+ "totalBytes": 33207020
+}
