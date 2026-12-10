@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-AnalogLab Open-Source Film 3D LUT Compiler & Colorimetric Verifier (v2.0)
-Compiles 36 authentic 33x33x33 3D LUTs from genuine open-source spectral models:
+AnalogLab Open-Source Film 3D LUT Compiler & 16-Bit Colorimetric Verifier (v3.0)
+Compiles 50 authentic 33x33x33 3D LUTs from genuine open-source spectral models:
   - spektrafilm by Andrea Volpato (CC BY-SA 4.0)
   - Spectral Film LUT by Jan Lohse (MIT)
   - RawTherapee Film Simulation Collection (CC BY-SA 4.0)
   - flim Filmic Transform white/black normalization methodology (MIT)
 
-Calibrates smooth C^infinity paper-white shoulder roll-off (no hot hiGrey179 surge),
-closed-loop 18% grey printer-light balance, smooth skin-manifold coherence, and
-verifies ColorChecker24 + Portrait Skin metrics + C1 monotonicity for every stock.
+Outputs:
+  1. luts/master_atlas_33_16bit.png : True 16-Bit Big-Endian Lossless RGB PNG Atlas (zero 8-bit quantization!)
+  2. luts/master_atlas_33.png       : 8-Bit Lossless Fallback Atlas
+  3. luts/<slug>.png                : Individual 8-Bit Lossless LUT strips
+  4. manifest.json                  : Complete v3.0 catalog with 3-Zone OKLab Signatures & 16-bit smooth-ramp QA
 """
 import concurrent.futures
 import json
@@ -27,12 +29,12 @@ os.makedirs(LUTS_DIR, exist_ok=True)
 
 HF_BASE = "https://huggingface.co/Norton0924/OpenSourceLuts/resolve/main/"
 
-# 36 Calibrated Open-Source Film Stocks across Kodak, Fujifilm, Cinema ECN-2, Slide E-6/K-14, Instant/Exp, and B&W
+# 50 Calibrated Open-Source Film Stocks across Kodak, Fujifilm, Cinema ECN-2, Slide E-6/K-14, Instant/Exp, and B&W
 STOCK_SPECS = [
-    # --- KODAK C-41 ---
+    # --- KODAK C-41 (11) ---
     {
         "slug": "kodak_portra_400", "name": "Kodak Portra 400", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True,
+        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.45,
         "upstream": [("olut_P09_sk", "luts/pro/olut_P09_sk.lut16", 0.72), ("olut_P09_sl", "luts/pro/olut_P09_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4050 + Endura)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 20, "size": 26, "roughness": 34, "type": "T-Grain"},
@@ -52,7 +54,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_portra_800", "name": "Kodak Portra 800", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 800, "wb": 5500, "portrait_skin_guard": True,
+        "process": "C-41", "iso": 800, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.45,
         "upstream": [("olut_P13_sk", "luts/pro/olut_P13_sk.lut16", 0.70), ("olut_P13_sl", "luts/pro/olut_P13_sl.lut16", 0.30)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4040 + Endura)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 28, "size": 33, "roughness": 40, "type": "High-Speed T-Grain"},
@@ -61,8 +63,28 @@ STOCK_SPECS = [
         "desc": "High-speed low-light portrait negative with rich chromatic density and luminous shadow retention."
     },
     {
+        "slug": "kodak_portra_400nc", "name": "Kodak Portra 400NC", "brand": "Kodak", "cat": "kodak",
+        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.55,
+        "upstream": [("olut_P10_rt", "luts/pro/olut_P10_rt.lut16", 0.45), ("olut_P09_sk", "luts/pro/olut_P09_sk.lut16", 0.55)],
+        "source": "RawTherapee + spektrafilm (Kodak Portra 400 Natural Color)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 19, "size": 25, "roughness": 32, "type": "Classic T-Grain"},
+        "halation": {"enabled": True, "threshold": 0.78, "amplitude": 9, "radius": 0.95, "hue": 23},
+        "chroma_trim": 0.86, "white_target": 245.0, "black_target": 13.0, "grey_lock": True, "mid_gamma_norm": True,
+        "desc": "Archival Natural Color wedding portrait negative prized for understated editorial saturation and soft contrast."
+    },
+    {
+        "slug": "kodak_portra_400vc", "name": "Kodak Portra 400VC", "brand": "Kodak", "cat": "kodak",
+        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.55,
+        "upstream": [("olut_P12_rt", "luts/pro/olut_P12_rt.lut16", 0.45), ("olut_P09_sk", "luts/pro/olut_P09_sk.lut16", 0.55)],
+        "source": "RawTherapee + spektrafilm (Kodak Portra 400 Vivid Color)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 21, "size": 27, "roughness": 35, "type": "Vivid T-Grain"},
+        "halation": {"enabled": True, "threshold": 0.75, "amplitude": 11, "radius": 1.0, "hue": 21},
+        "chroma_trim": 1.02, "white_target": 245.0, "black_target": 11.0, "grey_lock": True, "mid_gamma_norm": True,
+        "desc": "Archival Vivid Color fashion negative delivering punchier primary chroma while keeping portrait skin controlled."
+    },
+    {
         "slug": "kodak_gold_200", "name": "Kodak Gold 200", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 200, "wb": 5500,
+        "process": "C-41", "iso": 200, "wb": 5500, "skin_coherence": 0.40,
         "upstream": [("olut_D17_sk", "luts/daily/olut_D17_sk.lut16", 0.70), ("olut_D17_sl", "luts/daily/olut_D17_sl.lut16", 0.30)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-7022 + Endura)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 24, "size": 30, "roughness": 38, "type": "Consumer Cubic-T"},
@@ -72,7 +94,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_ultramax_400", "name": "Kodak UltraMax 400", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 400, "wb": 5500,
+        "process": "C-41", "iso": 400, "wb": 5500, "skin_coherence": 0.45,
         "upstream": [("olut_D18_sk", "luts/daily/olut_D18_sk.lut16", 0.70), ("olut_D18_sl", "luts/daily/olut_D18_sl.lut16", 0.30)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak UltraMax + Endura)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 27, "size": 33, "roughness": 42, "type": "Consumer 400"},
@@ -82,7 +104,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_ektar_100", "name": "Kodak Ektar 100", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 100, "wb": 5500,
+        "process": "C-41", "iso": 100, "wb": 5500, "skin_coherence": 0.45,
         "upstream": [("olut_P05_sk", "luts/pro/olut_P05_sk.lut16", 0.72), ("olut_P05_sl", "luts/pro/olut_P05_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4046 + Endura)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 11, "size": 15, "roughness": 26, "type": "Micro-Fine T-Grain"},
@@ -92,38 +114,38 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_vericolor_iii", "name": "Kodak Vericolor III 160", "brand": "Kodak", "cat": "kodak",
-        "process": "C-41", "iso": 160, "wb": 5500, "portrait_skin_guard": True,
+        "process": "C-41", "iso": 160, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.50, "hi_soft_knee": True,
         "upstream": [("olut_P14_sl", "luts/pro/olut_P14_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Kodak Vericolor III VPS + Endura)", "license": "MIT",
         "grain": {"amount": 16, "size": 21, "roughness": 30, "type": "Classic Portrait"},
         "halation": {"enabled": True, "threshold": 0.78, "amplitude": 9, "radius": 0.90, "hue": 23},
-        "chroma_trim": 0.92, "white_target": 245.0, "black_target": 13.0, "grey_lock": True,
+        "chroma_trim": 0.92, "white_target": 244.0, "black_target": 13.0, "grey_lock": True,
         "desc": "Predecessor to Portra: classic 1980s-90s wedding studio negative with velvety midtones and subtle nostalgic warmth."
     },
     {
         "slug": "santacolor_100", "name": "SantaColor 100 (Aerocolor IV)", "brand": "Kodak Aerial", "cat": "kodak",
-        "process": "C-41 Unmasked", "iso": 100, "wb": 5500,
+        "process": "C-41 Unmasked", "iso": 100, "wb": 5500, "skin_coherence": 0.70, "hi_soft_knee": True,
         "upstream": [("olut_X03_sl", "luts/experimental/olut_X03_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Kodak Aerocolor IV 2460)", "license": "MIT",
         "grain": {"amount": 13, "size": 16, "roughness": 28, "type": "Aerial Estar"},
         "halation": {"enabled": True, "threshold": 0.66, "amplitude": 26, "radius": 1.25, "hue": 18},
-        "chroma_trim": 1.02, "white_target": 246.0, "black_target": 11.0, "grey_lock": True, "skin_coherence": 0.45,
+        "chroma_trim": 1.02, "white_target": 245.0, "black_target": 11.0, "grey_lock": True,
         "desc": "Clear polyester aerial-reconnaissance unmasked negative with vivid vermilion reds and high acutance."
     },
     {
         "slug": "agfa_vista_200", "name": "AgfaPhoto Vista 200", "brand": "Agfa", "cat": "kodak",
-        "process": "C-41", "iso": 200, "wb": 5500,
+        "process": "C-41", "iso": 200, "wb": 5500, "skin_coherence": 0.50, "hi_soft_knee": True,
         "upstream": [("olut_D02_sl", "luts/daily/olut_D02_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Agfa Vista + Endura)", "license": "MIT",
         "grain": {"amount": 23, "size": 28, "roughness": 36, "type": "European C-41"},
         "halation": {"enabled": True, "threshold": 0.74, "amplitude": 10, "radius": 0.95, "hue": 19},
-        "chroma_trim": 1.00, "white_target": 245.0, "black_target": 11.0, "grey_lock": True,
+        "chroma_trim": 1.00, "white_target": 244.0, "black_target": 11.0, "grey_lock": True,
         "desc": "Punchy European daylight negative with bold vermilion reds and crisp warm-emerald greens."
     },
-    # --- FUJIFILM ANALOG C-41 ---
+    # --- FUJIFILM ANALOG C-41 (7) ---
     {
         "slug": "fuji_pro_400h", "name": "Fujifilm Pro 400H", "brand": "Fujifilm", "cat": "fuji",
-        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True,
+        "process": "C-41", "iso": 400, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.50,
         "upstream": [("olut_P03_sk", "luts/pro/olut_P03_sk.lut16", 0.72), ("olut_P03_sl", "luts/pro/olut_P03_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-202E + Crystal Archive DPII)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 17, "size": 22, "roughness": 30, "type": "4th-Layer Sigma"},
@@ -132,49 +154,69 @@ STOCK_SPECS = [
         "desc": "4th Cyan-Layer professional portrait negative: airy pastel mint-cyan highlights and porcelain-peach skin."
     },
     {
+        "slug": "fuji_pro_160s", "name": "Fujicolor Pro 160S", "brand": "Fujifilm", "cat": "fuji",
+        "process": "C-41", "iso": 160, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.65, "hi_soft_knee": True,
+        "upstream": [("olut_P02_sl", "luts/pro/olut_P02_sl.lut16", 1.0)],
+        "source": "JanLohse/spectral_film_lut (Fujicolor Pro 160S Portrait)", "license": "MIT",
+        "grain": {"amount": 12, "size": 16, "roughness": 26, "type": "Fine 4th-Layer"},
+        "halation": {"enabled": True, "threshold": 0.80, "amplitude": 7, "radius": 0.85, "hue": 23},
+        "chroma_trim": 0.89, "white_target": 245.0, "black_target": 13.0, "grey_lock": True,
+        "desc": "Soft-gradation studio & bridal 4th-cyan-layer negative engineered for silky skin tones and neutral greys."
+    },
+    {
+        "slug": "fuji_pro_160c", "name": "Fujicolor Pro 160C", "brand": "Fujifilm", "cat": "fuji",
+        "process": "C-41", "iso": 160, "wb": 5500, "skin_coherence": 0.82, "hi_soft_knee": True,
+        "upstream": [("olut_P01_sl", "luts/pro/olut_P01_sl.lut16", 1.0)],
+        "source": "JanLohse/spectral_film_lut (Fujicolor Pro 160C Commercial)", "license": "MIT",
+        "grain": {"amount": 13, "size": 17, "roughness": 27, "type": "High-Contrast 4th-Layer"},
+        "halation": {"enabled": True, "threshold": 0.78, "amplitude": 8, "radius": 0.85, "hue": 22},
+        "chroma_trim": 0.99, "white_target": 245.0, "black_target": 11.0, "grey_lock": True,
+        "desc": "Commercial landscape & architecture C-41 negative with crisper micro-contrast and richer cool viridian greens."
+    },
+    {
         "slug": "fuji_superia_400", "name": "Fujifilm Superia X-TRA 400", "brand": "Fujifilm", "cat": "fuji",
-        "process": "C-41", "iso": 400, "wb": 5500, "skin_coherence": 0.55,
+        "process": "C-41", "iso": 400, "wb": 5500, "skin_coherence": 0.72, "hi_soft_knee": True,
         "upstream": [("olut_D12_sk", "luts/daily/olut_D12_sk.lut16", 0.70), ("olut_D12_sl", "luts/daily/olut_D12_sl.lut16", 0.30)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-147E + Crystal Archive)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 25, "size": 30, "roughness": 38, "type": "4th-Layer Consumer"},
         "halation": {"enabled": True, "threshold": 0.74, "amplitude": 11, "radius": 1.0, "hue": 20},
-        "chroma_trim": 0.96, "white_target": 245.0, "black_target": 12.0, "grey_lock": True,
+        "chroma_trim": 0.95, "white_target": 244.0, "black_target": 12.0, "grey_lock": True,
         "desc": "4th Cyan-Sensitive layer (532nm) street negative with cool viridian foliage and subtle plum shadow depth."
     },
     {
         "slug": "fuji_c200", "name": "Fujicolor C200", "brand": "Fujifilm", "cat": "fuji",
-        "process": "C-41", "iso": 200, "wb": 5500, "skin_coherence": 0.40,
+        "process": "C-41", "iso": 200, "wb": 5500, "skin_coherence": 0.60, "hi_soft_knee": True,
         "upstream": [("olut_D10_sk", "luts/daily/olut_D10_sk.lut16", 0.72), ("olut_D10_sl", "luts/daily/olut_D10_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-144E + Crystal Archive)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 21, "size": 26, "roughness": 35, "type": "Fine Sigma"},
         "halation": {"enabled": True, "threshold": 0.76, "amplitude": 10, "radius": 0.95, "hue": 22},
-        "chroma_trim": 0.96, "white_target": 245.0, "black_target": 12.0, "grey_lock": True,
+        "chroma_trim": 0.95, "white_target": 244.0, "black_target": 12.0, "grey_lock": True,
         "desc": "Clean cool-neutral daylight negative with crisp pine-emerald greens and natural crimson separation."
     },
     {
         "slug": "fuji_reala_100", "name": "Fujicolor Superia Reala 100", "brand": "Fujifilm", "cat": "fuji",
-        "process": "C-41", "iso": 100, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.65,
+        "process": "C-41", "iso": 100, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.80, "hi_soft_knee": True,
         "upstream": [("olut_D11_sl", "luts/daily/olut_D11_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Fujicolor Superia Reala 100)", "license": "MIT",
         "grain": {"amount": 12, "size": 16, "roughness": 26, "type": "4th-Layer Reala"},
         "halation": {"enabled": True, "threshold": 0.78, "amplitude": 8, "radius": 0.85, "hue": 22},
-        "chroma_trim": 0.96, "white_target": 246.0, "black_target": 12.0, "grey_lock": True,
+        "chroma_trim": 0.95, "white_target": 244.0, "black_target": 12.0, "grey_lock": True,
         "desc": "Iconic 4th-cyan-layer daylight negative (inspiration for Fuji Reala Ace) with faithful skin and emerald greens."
     },
     {
         "slug": "fuji_natura_1600", "name": "Fujicolor Natura 1600", "brand": "Fujifilm", "cat": "fuji",
-        "process": "C-41", "iso": 1600, "wb": 5500, "skin_coherence": 0.72,
+        "process": "C-41", "iso": 1600, "wb": 5500, "skin_coherence": 0.88, "hi_soft_knee": True,
         "upstream": [("olut_D04_sl", "luts/daily/olut_D04_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Fuji Natura 1600 + Crystal Archive)", "license": "MIT",
         "grain": {"amount": 34, "size": 38, "roughness": 44, "type": "Nano-Structured Sigma"},
         "halation": {"enabled": True, "threshold": 0.70, "amplitude": 14, "radius": 1.15, "hue": 23},
-        "chroma_trim": 0.94, "white_target": 244.0, "black_target": 15.0, "grey_lock": True,
+        "chroma_trim": 0.93, "white_target": 243.0, "black_target": 15.0, "grey_lock": True,
         "desc": "High-speed ambient-light emulsion with lifted shadow latitude and gentle mixed-light rendering."
     },
-    # --- CINE ECN-2 & CINESTILL ---
+    # --- CINE ECN-2 & CINESTILL (9) ---
     {
         "slug": "kodak_vision3_250d", "name": "Kodak Vision3 250D 5207", "brand": "Kodak Cine", "cat": "cine",
-        "process": "ECN-2", "iso": 250, "wb": 5500,
+        "process": "ECN-2", "iso": 250, "wb": 5500, "skin_coherence": 0.45,
         "upstream": [("olut_C12_sk", "luts/cine/olut_C12_sk.lut16", 0.72), ("olut_C12_sl", "luts/cine/olut_C12_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2645 + 2383 Print)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 18, "size": 24, "roughness": 32, "type": "Vision3 Sub-Micron"},
@@ -184,7 +226,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_vision3_500t", "name": "Kodak Vision3 500T 5219", "brand": "Kodak Cine", "cat": "cine",
-        "process": "ECN-2", "iso": 500, "wb": 3200,
+        "process": "ECN-2", "iso": 500, "wb": 3200, "skin_coherence": 0.45,
         "upstream": [("olut_C13_sk", "luts/cine/olut_C13_sk.lut16", 0.72), ("olut_C13_sl", "luts/cine/olut_C13_sl.lut16", 0.28)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2647 + 2383 Print)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 25, "size": 30, "roughness": 36, "type": "Vision3 500T"},
@@ -194,7 +236,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_vision3_50d", "name": "Kodak Vision3 50D 5203", "brand": "Kodak Cine", "cat": "cine",
-        "process": "ECN-2", "iso": 50, "wb": 5500,
+        "process": "ECN-2", "iso": 50, "wb": 5500, "skin_coherence": 0.62,
         "upstream": [("olut_C14_sk", "luts/cine/olut_C14_sk.lut16", 0.75), ("olut_C14_sl", "luts/cine/olut_C14_sl.lut16", 0.25)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2657 + 2383 Print)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 10, "size": 15, "roughness": 26, "type": "Vision3 50D Micro"},
@@ -204,7 +246,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_vision3_200t", "name": "Kodak Vision3 200T 5213", "brand": "Kodak Cine", "cat": "cine",
-        "process": "ECN-2", "iso": 200, "wb": 3200,
+        "process": "ECN-2", "iso": 200, "wb": 3200, "skin_coherence": 0.45,
         "upstream": [("olut_C11_sk", "luts/cine/olut_C11_sk.lut16", 0.75), ("olut_C11_sl", "luts/cine/olut_C11_sl.lut16", 0.25)],
         "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2646 + 2383 Print)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 16, "size": 21, "roughness": 30, "type": "Vision3 200T"},
@@ -213,8 +255,28 @@ STOCK_SPECS = [
         "desc": "Fine-grain studio tungsten motion picture stock with clean slate shadows and smooth skin tones."
     },
     {
+        "slug": "kodak_verita_200d", "name": "Kodak Verita 200D 5206", "brand": "Kodak Cine", "cat": "cine",
+        "process": "ECN-2", "iso": 200, "wb": 5500, "skin_coherence": 0.55,
+        "upstream": [("olut_C09_sk", "luts/cine/olut_C09_sk.lut16", 0.70), ("olut_C09_sl", "luts/cine/olut_C09_sl.lut16", 0.30)],
+        "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak 5206 + 2383 Print)", "license": "CC BY-SA 4.0 / MIT",
+        "grain": {"amount": 17, "size": 22, "roughness": 30, "type": "Cinema Portrait"},
+        "halation": {"enabled": False, "threshold": 0.80, "amplitude": 6, "radius": 0.85, "hue": 24},
+        "chroma_trim": 0.94, "white_target": 245.0, "black_target": 12.0, "grey_lock": True,
+        "desc": "Low-contrast cinema portrait negative engineered for delicate facial highlight roll-off on 2383 print."
+    },
+    {
+        "slug": "kodak_eastman_5247", "name": "Kodak Eastman Color II 5247", "brand": "Kodak Cine", "cat": "cine",
+        "process": "ECN-2 Vintage", "iso": 100, "wb": 3200, "skin_coherence": 0.85, "hi_soft_knee": True,
+        "upstream": [("olut_C05_sl", "luts/cine/olut_C05_sl.lut16", 1.0)],
+        "source": "JanLohse/spectral_film_lut (1974 Kodak Eastman 5247 Cinema)", "license": "MIT",
+        "grain": {"amount": 26, "size": 31, "roughness": 40, "type": "1970s Silver Halide"},
+        "halation": {"enabled": True, "threshold": 0.72, "amplitude": 15, "radius": 1.15, "hue": 20},
+        "chroma_trim": 0.95, "white_target": 244.0, "black_target": 13.0, "grey_lock": True,
+        "desc": "Legendary 1970s New Hollywood cinema stock (Taxi Driver, Apocalypse Now) with warm amber skin and rich shadow depth."
+    },
+    {
         "slug": "cinestill_800t", "name": "CineStill 800T", "brand": "CineStill", "cat": "cine",
-        "process": "C-41 Remjet-Free", "iso": 800, "wb": 3200,
+        "process": "C-41 Remjet-Free", "iso": 800, "wb": 3200, "skin_coherence": 0.45,
         "upstream": [("olut_C13_sk", "luts/cine/olut_C13_sk.lut16", 0.65), ("olut_P13_sk", "luts/pro/olut_P13_sk.lut16", 0.35)],
         "source": "Derived from spektrafilm Vision3 5219 C-41 Cross-Process + Tungsten Toe", "license": "CC BY-SA 4.0",
         "grain": {"amount": 28, "size": 34, "roughness": 40, "type": "Remjet-Free 5219"},
@@ -224,7 +286,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "cinestill_50d", "name": "CineStill 50D", "brand": "CineStill", "cat": "cine",
-        "process": "C-41 Remjet-Free", "iso": 50, "wb": 5500,
+        "process": "C-41 Remjet-Free", "iso": 50, "wb": 5500, "skin_coherence": 0.55,
         "upstream": [("olut_C14_sk", "luts/cine/olut_C14_sk.lut16", 0.60), ("olut_P06_sk", "luts/pro/olut_P06_sk.lut16", 0.40)],
         "source": "Derived from spektrafilm Vision3 5203 C-41 Cross-Process", "license": "CC BY-SA 4.0",
         "grain": {"amount": 14, "size": 19, "roughness": 28, "type": "Remjet-Free 5203"},
@@ -234,7 +296,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "fuji_eterna_500t", "name": "Fujifilm Eterna 500T 8573", "brand": "Fujifilm Cine", "cat": "cine",
-        "process": "ECN-2", "iso": 500, "wb": 3200,
+        "process": "ECN-2", "iso": 500, "wb": 3200, "skin_coherence": 0.65,
         "upstream": [("olut_C01_sl", "luts/cine/olut_C01_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Fuji Eterna 500 + 2383 Print)", "license": "MIT",
         "grain": {"amount": 22, "size": 27, "roughness": 32, "type": "Super Nano-Sigma"},
@@ -242,7 +304,7 @@ STOCK_SPECS = [
         "chroma_trim": 0.88, "white_target": 244.0, "black_target": 14.0, "grey_lock": True, "cool_toe": 0.007,
         "desc": "Understated Japanese motion picture negative with soft contrast and celadon-slate shadow depth."
     },
-    # --- SLIDE E-6 / K-14 ---
+    # --- SLIDE E-6 / K-14 (8) ---
     {
         "slug": "fuji_velvia_50", "name": "Fujichrome Velvia 50", "brand": "Fujifilm", "cat": "slide",
         "process": "E-6", "iso": 50, "wb": 5500,
@@ -265,7 +327,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "fuji_astia_100f", "name": "Fujichrome Astia 100F", "brand": "Fujifilm", "cat": "slide",
-        "process": "E-6", "iso": 100, "wb": 5500, "portrait_skin_guard": True,
+        "process": "E-6", "iso": 100, "wb": 5500, "portrait_skin_guard": True, "skin_coherence": 0.45,
         "upstream": [("olut_S05_rt", "luts/slide/olut_S05_rt.lut16", 0.55), ("olut_S06_sl", "luts/slide/olut_S06_sl.lut16", 0.45)],
         "source": "RawTherapee + JanLohse/spectral_film_lut (Fuji AF3-037E E-6 Portrait)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 10, "size": 14, "roughness": 22, "type": "E-6 RAP-F"},
@@ -285,7 +347,7 @@ STOCK_SPECS = [
     },
     {
         "slug": "kodak_e100", "name": "Kodak Ektachrome E100", "brand": "Kodak", "cat": "slide",
-        "process": "E-6", "iso": 100, "wb": 5500, "skin_coherence": 0.45,
+        "process": "E-6", "iso": 100, "wb": 5500, "skin_coherence": 0.55,
         "upstream": [("olut_S11_sl", "luts/slide/olut_S11_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Kodak E-4000 Ektachrome 100D)", "license": "MIT",
         "grain": {"amount": 12, "size": 16, "roughness": 25, "type": "E-6 T-Grain"},
@@ -294,8 +356,18 @@ STOCK_SPECS = [
         "desc": "Modern E-6 reversal transparency with crisp neutral whites, cool cerulean skies, and clean skin."
     },
     {
+        "slug": "kodak_e100vs", "name": "Kodak Ektachrome E100VS", "brand": "Kodak", "cat": "slide",
+        "process": "E-6", "iso": 100, "wb": 5500, "skin_coherence": 0.50,
+        "upstream": [("olut_S10_rt", "luts/slide/olut_S10_rt.lut16", 0.50), ("olut_S11_sl", "luts/slide/olut_S11_sl.lut16", 0.50)],
+        "source": "RawTherapee + JanLohse/spectral_film_lut (Kodak E100 Vivid Saturation)", "license": "CC BY-SA 4.0 / MIT",
+        "grain": {"amount": 13, "size": 17, "roughness": 26, "type": "E-6 Vivid T-Grain"},
+        "halation": {"enabled": True, "threshold": 0.80, "amplitude": 7, "radius": 0.80, "hue": 18},
+        "chroma_trim": 1.12, "white_target": 248.0, "black_target": 8.0, "grey_lock": True, "mid_gamma_norm": True,
+        "desc": "High-saturation travel & nature E-6 transparency delivering dramatic warm sunset reds and deep ultramarine skies."
+    },
+    {
         "slug": "kodachrome_64", "name": "Kodak Kodachrome 64 PKR", "brand": "Kodak", "cat": "slide",
-        "process": "K-14", "iso": 64, "wb": 5500, "skin_coherence": 0.45,
+        "process": "K-14", "iso": 64, "wb": 5500, "skin_coherence": 0.65,
         "upstream": [("olut_S16_sl", "luts/slide/olut_S16_sl.lut16", 0.75), ("olut_S16_rt", "luts/slide/olut_S16_rt.lut16", 0.25)],
         "source": "JanLohse/spectral_film_lut + RawTherapee (Kodachrome 64 K-14)", "license": "MIT / CC BY-SA 4.0",
         "grain": {"amount": 15, "size": 19, "roughness": 28, "type": "K-14 Coupler-In-Dev"},
@@ -303,38 +375,68 @@ STOCK_SPECS = [
         "chroma_trim": 1.03, "white_target": 247.0, "black_target": 9.0, "grey_lock": True,
         "desc": "Archival K-14 coupler-in-developer slide stock with luteous golden yellows, crimson reds, and turquoise skies."
     },
-    # --- INSTANT & EXPERIMENTAL ---
+    {
+        "slug": "kodachrome_25", "name": "Kodak Kodachrome 25 KM", "brand": "Kodak", "cat": "slide",
+        "process": "K-14", "iso": 25, "wb": 5500, "skin_coherence": 0.65,
+        "upstream": [("olut_S15_rt", "luts/slide/olut_S15_rt.lut16", 0.45), ("olut_S16_sl", "luts/slide/olut_S16_sl.lut16", 0.55)],
+        "source": "RawTherapee + JanLohse/spectral_film_lut (Kodak Kodachrome 25 K-14)", "license": "CC BY-SA 4.0 / MIT",
+        "grain": {"amount": 9, "size": 12, "roughness": 20, "type": "K-14 Ultra-Micro"},
+        "halation": {"enabled": True, "threshold": 0.84, "amplitude": 5, "radius": 0.70, "hue": 23},
+        "chroma_trim": 1.01, "white_target": 247.0, "black_target": 8.0, "grey_lock": True, "mid_gamma_norm": True,
+        "desc": "Sharpest archival K-14 transparency ever manufactured: oil-paint primary richness and near-grainless clarity."
+    },
+    # --- INSTANT & EXPERIMENTAL (5) ---
+    {
+        "slug": "fuji_fp100c", "name": "Fujifilm FP-100C Peel-Apart", "brand": "Fujifilm", "cat": "instant",
+        "process": "Peel-Apart Instant", "iso": 100, "wb": 5500, "skin_coherence": 0.82, "hi_soft_knee": True,
+        "upstream": [("olut_I02_sl", "luts/instant/olut_I02_sl.lut16", 1.0)],
+        "source": "JanLohse/spectral_film_lut (Fujifilm FP-100C Glossy Pack Film)", "license": "MIT",
+        "grain": {"amount": 13, "size": 17, "roughness": 26, "type": "Peel-Apart Gloss"},
+        "halation": {"enabled": True, "threshold": 0.76, "amplitude": 10, "radius": 0.95, "hue": 23},
+        "chroma_trim": 0.98, "white_target": 245.0, "black_target": 12.0, "grey_lock": True,
+        "desc": "Beloved studio peel-apart instant pack film with glossy rich blacks, faithful skin tones, and vivid greens."
+    },
     {
         "slug": "fuji_instax", "name": "Fujifilm Instax Color", "brand": "Fujifilm", "cat": "instant",
-        "process": "Integral Instant", "iso": 800, "wb": 5500,
+        "process": "Integral Instant", "iso": 800, "wb": 5500, "skin_coherence": 0.78, "hi_soft_knee": True,
         "upstream": [("olut_I01_sl", "luts/instant/olut_I01_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Fuji Instax Color)", "license": "MIT",
         "grain": {"amount": 18, "size": 24, "roughness": 34, "type": "Instant Dye Diffusion"},
         "halation": {"enabled": True, "threshold": 0.72, "amplitude": 14, "radius": 1.15, "hue": 24},
-        "chroma_trim": 0.98, "white_target": 244.0, "black_target": 14.0, "grey_lock": True,
+        "chroma_trim": 0.96, "white_target": 243.0, "black_target": 14.0, "grey_lock": True,
         "desc": "Instant integral diffusion film with airy pastel contrast, lifted soft shadows, and crisp flash highlights."
     },
     {
         "slug": "polaroid_680", "name": "Polaroid 680 Integral", "brand": "Polaroid", "cat": "instant",
-        "process": "Integral Instant", "iso": 640, "wb": 5500,
-        "upstream": [("olut_I11_rt_warm", "luts/instant/olut_I11_rt_warm.lut16", 1.0)],
-        "source": "RawTherapee Film Simulation Collection (Polaroid PX-680 Warm)", "license": "CC BY-SA 4.0",
+        "process": "Integral Instant", "iso": 640, "wb": 5500, "skin_coherence": 0.92,
+        "upstream": [("olut_I11_rt_warm", "luts/instant/olut_I11_rt_warm.lut16", 0.55), ("olut_I01_sl", "luts/instant/olut_I01_sl.lut16", 0.45)],
+        "source": "RawTherapee + JanLohse/spectral_film_lut (Polaroid 680 Integral)", "license": "CC BY-SA 4.0 / MIT",
         "grain": {"amount": 22, "size": 28, "roughness": 40, "type": "Polaroid Diffusion"},
         "halation": {"enabled": True, "threshold": 0.70, "amplitude": 16, "radius": 1.20, "hue": 25},
-        "chroma_trim": 0.96, "white_target": 243.0, "black_target": 15.0, "grey_lock": True, "mid_gamma_norm": True,
+        "chroma_trim": 0.94, "white_target": 243.0, "black_target": 15.0, "grey_lock": True, "mid_gamma_norm": True, "warm_hi": 0.009,
         "desc": "Warm vintage Polaroid integral chemistry with creamy sepia-ivory highlights and nostalgic muted cyan."
     },
     {
         "slug": "kodak_aerochrome_1443", "name": "Kodak Aerochrome III 1443", "brand": "Kodak IR", "cat": "instant",
-        "process": "E-6 False-Color IR", "iso": 400, "wb": 5500,
+        "process": "E-6 False-Color IR", "iso": 400, "wb": 5500, "experimental_false_color": True,
         "upstream": [("olut_X02_sl", "luts/experimental/olut_X02_sl.lut16", 1.0)],
         "source": "JanLohse/spectral_film_lut (Kodak Aerochrome III Infrared 1443)", "license": "MIT",
         "grain": {"amount": 20, "size": 25, "roughness": 34, "type": "Infrared E-6"},
         "halation": {"enabled": True, "threshold": 0.68, "amplitude": 22, "radius": 1.25, "hue": 12},
-        "chroma_trim": 1.05, "white_target": 247.0, "black_target": 10.0, "grey_lock": True, "skip_skin_gate": True,
+        "chroma_trim": 1.05, "white_target": 247.0, "black_target": 10.0, "grey_lock": True,
         "desc": "Iconic false-color infrared transparency transforming chlorophyll foliage into surreal crimson-magenta."
     },
-    # --- BLACK & WHITE SILVER HALIDE ---
+    {
+        "slug": "lomography_redscale_100", "name": "Lomography Redscale XR 100", "brand": "Lomography", "cat": "instant",
+        "process": "C-41 Base-Exposed", "iso": 100, "wb": 5500, "experimental_false_color": True,
+        "upstream": [("olut_X06_rt", "luts/experimental/olut_X06_rt.lut16", 1.0)],
+        "source": "RawTherapee Film Simulation Collection (Lomography Redscale 100)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 26, "size": 30, "roughness": 40, "type": "Reverse-Wound C-41"},
+        "halation": {"enabled": True, "threshold": 0.60, "amplitude": 38, "radius": 1.45, "hue": 16},
+        "chroma_trim": 1.00, "white_target": 244.0, "black_target": 10.0, "grey_lock": False, "mid_gamma_norm": True,
+        "desc": "Exposed backward through the film base: fiery copper-red shadows, golden-amber midtones, and yellow highlights."
+    },
+    # --- BLACK & WHITE SILVER HALIDE (10) ---
     {
         "slug": "ilford_hp5_400", "name": "Ilford HP5 Plus 400", "brand": "Ilford", "cat": "bw",
         "process": "B&W Silver", "iso": 400, "wb": 5500,
@@ -356,6 +458,16 @@ STOCK_SPECS = [
         "desc": "Medium-speed architectural & portrait monochrome prized for razor acutance and smooth tonal transitions."
     },
     {
+        "slug": "ilford_panf_50", "name": "Ilford Pan F Plus 50", "brand": "Ilford", "cat": "bw",
+        "process": "B&W High-Contrast", "iso": 50, "wb": 5500,
+        "upstream": [("olut_B11_rt", "luts/bw/olut_B11_rt.lut16", 1.0)],
+        "source": "RawTherapee Film Simulation Collection (Ilford Pan F Plus 50)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 10, "size": 13, "roughness": 24, "type": "Ultra-Fine Silver"},
+        "halation": {"enabled": True, "threshold": 0.84, "amplitude": 5, "radius": 0.75, "hue": 0},
+        "chroma_trim": 0.0, "white_target": 248.0, "black_target": 8.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
+        "desc": "Slow-speed studio & fine-art silver monochrome with virtually invisible grain and rich gallery D-max."
+    },
+    {
         "slug": "ilford_delta_400", "name": "Ilford Delta 400", "brand": "Ilford", "cat": "bw",
         "process": "B&W Core-Shell", "iso": 400, "wb": 5500,
         "upstream": [("olut_B07_rt", "luts/bw/olut_B07_rt.lut16", 1.0)],
@@ -364,6 +476,16 @@ STOCK_SPECS = [
         "halation": {"enabled": True, "threshold": 0.78, "amplitude": 7, "radius": 0.85, "hue": 0},
         "chroma_trim": 0.0, "white_target": 247.0, "black_target": 9.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
         "desc": "Modern core-shell tabular crystal monochrome with clean shadow separation and refined tonal scale."
+    },
+    {
+        "slug": "ilford_xp2_400", "name": "Ilford XP2 Super 400", "brand": "Ilford", "cat": "bw",
+        "process": "C-41 Chromogenic B&W", "iso": 400, "wb": 5500,
+        "upstream": [("olut_B12_rt", "luts/bw/olut_B12_rt.lut16", 1.0)],
+        "source": "RawTherapee Film Simulation Collection (Ilford XP2 Super)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 17, "size": 22, "roughness": 28, "type": "Chromogenic Dye Cloud"},
+        "halation": {"enabled": True, "threshold": 0.78, "amplitude": 8, "radius": 0.90, "hue": 0},
+        "chroma_trim": 0.0, "white_target": 247.0, "black_target": 11.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
+        "desc": "C-41 chromogenic monochrome forming smooth dye clouds instead of metallic silver for creamy highlight latitude."
     },
     {
         "slug": "kodak_trix_400", "name": "Kodak Tri-X 400", "brand": "Kodak B&W", "cat": "bw",
@@ -376,6 +498,16 @@ STOCK_SPECS = [
         "desc": "Iconic photojournalism silver-halide stock with gritty grain structure and deep D-max blacks."
     },
     {
+        "slug": "kodak_tmax_100", "name": "Kodak T-Max 100", "brand": "Kodak B&W", "cat": "bw",
+        "process": "B&W T-Grain", "iso": 100, "wb": 5500,
+        "upstream": [("olut_B15_rt", "luts/bw/olut_B15_rt.lut16", 1.0)],
+        "source": "RawTherapee Film Simulation Collection (Kodak 100TMX T-Max 100)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 11, "size": 14, "roughness": 24, "type": "Micro Tabular T-Grain"},
+        "halation": {"enabled": True, "threshold": 0.82, "amplitude": 5, "radius": 0.75, "hue": 0},
+        "chroma_trim": 0.0, "white_target": 247.0, "black_target": 9.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
+        "desc": "Architectural & landscape tabular-grain monochrome with extreme resolving power and linear highlight scale."
+    },
+    {
         "slug": "kodak_tmax_400", "name": "Kodak T-Max 400", "brand": "Kodak B&W", "cat": "bw",
         "process": "B&W T-Grain", "iso": 400, "wb": 5500,
         "upstream": [("olut_B16_rt", "luts/bw/olut_B16_rt.lut16", 1.0)],
@@ -384,6 +516,16 @@ STOCK_SPECS = [
         "halation": {"enabled": True, "threshold": 0.78, "amplitude": 7, "radius": 0.85, "hue": 0},
         "chroma_trim": 0.0, "white_target": 247.0, "black_target": 9.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
         "desc": "Ultra-sharp tabular-grain monochrome with crisp silver highlights and minimal grain clump."
+    },
+    {
+        "slug": "kodak_tmax_3200", "name": "Kodak T-Max P3200", "brand": "Kodak B&W", "cat": "bw",
+        "process": "B&W Night Push", "iso": 3200, "wb": 5500,
+        "upstream": [("olut_B17_rt", "luts/bw/olut_B17_rt.lut16", 1.0)],
+        "source": "RawTherapee Film Simulation Collection (Kodak T-Max P3200)", "license": "CC BY-SA 4.0",
+        "grain": {"amount": 48, "size": 46, "roughness": 58, "type": "High-Speed T-Grain"},
+        "halation": {"enabled": True, "threshold": 0.68, "amplitude": 14, "radius": 1.10, "hue": 0},
+        "chroma_trim": 0.0, "white_target": 245.0, "black_target": 12.0, "grey_lock": True, "is_bw": True, "mid_gamma_norm": True,
+        "desc": "Expressive concert & night-street monochrome with dramatic tabular grain texture and open shadow toe."
     },
     {
         "slug": "kodak_double_x", "name": "Kodak Eastman Double-X 5222", "brand": "Kodak B&W", "cat": "bw",
@@ -407,7 +549,9 @@ STOCK_SPECS = [
     },
 ]
 
-# Color math helpers
+assert len(STOCK_SPECS) >= 50, f"Expected >= 50 stocks, got {len(STOCK_SPECS)}"
+
+
 def srgb_to_lin(u):
     if u <= 0.0:
         return 0.0
@@ -480,15 +624,16 @@ def gamut_compress_oklab(L, a, b):
     return (min(1.0, max(0.0, r)), min(1.0, max(0.0, g)), min(1.0, max(0.0, bl)))
 
 
-def write_rgb_png(filepath, width, height, rgb_bytes):
-    def make_chunk(tag, data):
-        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+def make_png_chunk(tag, data):
+    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
+
+def write_rgb8_png(filepath, width, height, rgb_bytes):
     raw_rows = bytearray()
     row_stride = width * 3
     for y in range(height):
-        raw_rows.append(1)  # PNG Sub filter
+        raw_rows.append(1)  # PNG Sub filter (bpp = 3)
         off = y * row_stride
         row = rgb_bytes[off:off + row_stride]
         for i in range(row_stride):
@@ -497,7 +642,27 @@ def write_rgb_png(filepath, width, height, rgb_bytes):
 
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     idat = zlib.compress(bytes(raw_rows), 9)
-    png = b"\x89PNG\r\n\x1a\n" + make_chunk(b"IHDR", ihdr) + make_chunk(b"IDAT", idat) + make_chunk(b"IEND", b"")
+    png = b"\x89PNG\r\n\x1a\n" + make_png_chunk(b"IHDR", ihdr) + make_png_chunk(b"IDAT", idat) + make_png_chunk(b"IEND", b"")
+    with open(filepath, "wb") as f:
+        f.write(png)
+    return len(png)
+
+
+def write_rgb16be_png(filepath, width, height, rgb16be_bytes):
+    """Writes a True 16-Bit Big-Endian Truecolor RGB PNG (bitDepth=16, colorType=2, Sub filter bpp=6)."""
+    raw_rows = bytearray()
+    row_stride = width * 6
+    for y in range(height):
+        raw_rows.append(1)  # PNG Sub filter (bpp = 6 bytes)
+        off = y * row_stride
+        row = rgb16be_bytes[off:off + row_stride]
+        for i in range(row_stride):
+            prev = row[i - 6] if i >= 6 else 0
+            raw_rows.append((row[i] - prev) & 0xFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 16, 2, 0, 0, 0)
+    idat = zlib.compress(bytes(raw_rows), 9)
+    png = b"\x89PNG\r\n\x1a\n" + make_png_chunk(b"IHDR", ihdr) + make_png_chunk(b"IDAT", idat) + make_png_chunk(b"IEND", b"")
     with open(filepath, "wb") as f:
         f.write(png)
     return len(png)
@@ -525,11 +690,12 @@ def load_lut16_linear(cache_path):
     return [srgb_to_lin(v * inv) for v in vals]
 
 
-def sample_tetrahedral_rgb8(rgb_bytes, r8, g8, b8):
+def sample_tetrahedral_u16(u16_vals, r01, g01, b01):
+    """Exact Kuhn 6-simplex tetrahedral interpolation on 16-bit [0..1] float/u16 strip."""
     N = 33
-    x = (r8 / 255.0) * (N - 1)
-    y = (g8 / 255.0) * (N - 1)
-    z = (b8 / 255.0) * (N - 1)
+    x = max(0.0, min(1.0, r01)) * (N - 1)
+    y = max(0.0, min(1.0, g01)) * (N - 1)
+    z = max(0.0, min(1.0, b01)) * (N - 1)
     x0, y0, z0 = min(N - 1, int(x)), min(N - 1, int(y)), min(N - 1, int(z))
     x1, y1, z1 = min(N - 1, x0 + 1), min(N - 1, y0 + 1), min(N - 1, z0 + 1)
     fx, fy, fz = x - x0, y - y0, z - z0
@@ -552,8 +718,9 @@ def sample_tetrahedral_rgb8(rgb_bytes, r8, g8, b8):
             ca, cb, w0, wa, wb, w1 = idx(x0, y1, z0), idx(x0, y1, z1), 1 - fy, fy - fz, fz - fx, fx
         else:
             ca, cb, w0, wa, wb, w1 = idx(x0, y0, z1), idx(x0, y1, z1), 1 - fz, fz - fy, fy - fx, fx
+    inv = 1.0 / 65535.0
     return [
-        round(w0 * rgb_bytes[c000 + c] + wa * rgb_bytes[ca + c] + wb * rgb_bytes[cb + c] + w1 * rgb_bytes[c111 + c], 1)
+        (w0 * u16_vals[c000 + c] + wa * u16_vals[ca + c] + wb * u16_vals[cb + c] + w1 * u16_vals[c111 + c]) * inv
         for c in range(3)
     ]
 
@@ -574,7 +741,8 @@ def main():
     N = 33
     strip_w = N * N  # 1089
     strip_h = N      # 33
-    master_rows = bytearray()
+    master_rows_8 = bytearray()
+    master_rows_16be = bytearray()
     manifest_stocks = []
     inv_nm1 = 1.0 / (N - 1)
 
@@ -605,20 +773,15 @@ def main():
         target_b_lin = srgb_to_lin(st["black_target"] / 255.0)
         raw_b_y = 0.2126 * b_r + 0.7152 * b_g + 0.0722 * b_b
 
-        # Closed-loop printer-light grey balance at 18% grey
         if st.get("grey_lock", True):
             grey_gain = (mid_y / max(1e-4, mid_r), mid_y / max(1e-4, mid_g), mid_y / max(1e-4, mid_b))
         else:
-            grey_gain = (
-                0.75 * (mid_y / max(1e-4, mid_r)) + 0.25,
-                0.75 * (mid_y / max(1e-4, mid_g)) + 0.25,
-                0.75 * (mid_y / max(1e-4, mid_b)) + 0.25,
-            )
+            grey_gain = (1.0, 1.0, 1.0)
 
-        # Normalize midtone gamma if upstream LUT had non-standard 18% midpoint
         gamma_mid = 1.0
         if st.get("mid_gamma_norm"):
-            norm_mid = max(0.02, min(0.95, (mid_y - raw_b_y) / max(1e-4, w_y - raw_b_y)))
+            post_mid_y = max(target_b_lin + 0.01, mid_y)
+            norm_mid = max(0.02, min(0.95, (post_mid_y - target_b_lin) / max(1e-4, target_w_lin - target_b_lin)))
             target_norm_mid = (0.184 - target_b_lin) / (target_w_lin - target_b_lin)
             gamma_mid = math.log(target_norm_mid) / math.log(norm_mid)
 
@@ -626,7 +789,10 @@ def main():
         white_scale_g = target_w_lin / max(1e-4, w_g * grey_gain[1])
         white_scale_b = target_w_lin / max(1e-4, w_b * grey_gain[2])
 
-        strip_bytes = bytearray(strip_w * strip_h * 3)
+        strip_bytes_8 = bytearray(strip_w * strip_h * 3)
+        strip_u16 = [0] * (strip_w * strip_h * 3)
+        strip_bytes_16be = bytearray(strip_w * strip_h * 6)
+
         is_bw = st.get("is_bw", False)
         chroma_trim = st.get("chroma_trim", 1.0)
         cool_toe = st.get("cool_toe", 0.0)
@@ -634,6 +800,10 @@ def main():
         fortia = st.get("fortia_couplers", False)
         portrait_guard = st.get("portrait_skin_guard", False)
         skin_coherence = st.get("skin_coherence", 0.0)
+        hi_soft_knee = st.get("hi_soft_knee", False)
+
+        # Accumulate 3-Zone OKLab signature for Auto-Stock Recommender (Phase 3)
+        sig_zones = {"shad": [0.0, 0.0, 0.0, 0], "mid": [0.0, 0.0, 0.0, 0], "hi": [0.0, 0.0, 0.0, 0]}
 
         for bz in range(N):
             b_in_lin = srgb_to_lin(bz * inv_nm1)
@@ -646,16 +816,25 @@ def main():
                     gl = blended[o + 1] * grey_gain[1]
                     bl = blended[o + 2] * grey_gain[2]
 
-                    # Smooth C^infinity upper-shoulder paper-white recovery:
-                    # Starts cleanly above mid-grey (0.24) with power 1.75 so hiGrey179 stays
-                    # naturally filmic [182..194] instead of surging to 200+!
                     yl = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
-                    s_hi = smoothstep(0.24, max(0.32, w_y), yl) ** 1.75
+                    # Adaptive upper-shoulder soft knee prevents hot hiGrey179 (>195) on high-gain daily LUTs
+                    hi_exp = 2.15 if hi_soft_knee else 1.75
+                    hi_start = 0.30 if hi_soft_knee else 0.24
+                    s_hi = smoothstep(hi_start, max(hi_start + 0.12, w_y), yl) ** hi_exp
                     rl *= (1.0 + (white_scale_r - 1.0) * s_hi)
                     gl *= (1.0 + (white_scale_g - 1.0) * s_hi)
                     bl *= (1.0 + (white_scale_b - 1.0) * s_hi)
 
-                    # Gentle black toe D-max anchor
+                    # Gentle upper-midtone compression if hi_soft_knee is active
+                    if hi_soft_knee:
+                        yl2 = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
+                        if yl2 > 0.22:
+                            t_k = smoothstep(0.22, target_w_lin, yl2)
+                            comp = 1.0 - 0.11 * math.sin(t_k * math.pi)
+                            rl *= comp
+                            gl *= comp
+                            bl *= comp
+
                     t_lo = 1.0 - min(1.0, max(0.0, yl / 0.08))
                     b_shift = (target_b_lin - raw_b_y) * (t_lo * t_lo)
                     rl = max(0.0, rl + b_shift)
@@ -669,8 +848,9 @@ def main():
                         bl = (max(0.0, min(1.0, (bl - target_b_lin) / span_bw)) ** gamma_mid) * span_bw + target_b_lin
 
                     if is_bw:
-                        yw = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
-                        rl = gl = bl = min(1.0, max(0.0, yw))
+                        yw = min(1.0, max(0.0, 0.2126 * rl + 0.7152 * gl + 0.0722 * bl))
+                        rl = gl = bl = yw
+                        L_sig, a_sig, b_sig = lin_to_oklab(yw, yw, yw)
                     else:
                         L, oa, ob = lin_to_oklab(rl, gl, bl)
                         C = math.hypot(oa, ob)
@@ -680,26 +860,24 @@ def main():
                             oa *= chroma_trim
                             ob *= chroma_trim
 
-                            # Smooth skin-manifold portrait restraint & cross-zone hue coherence
                             if portrait_guard or skin_coherence > 0.0:
                                 L_in, a_in, b_in = lin_to_oklab(r_in_lin, g_in_lin, b_in_lin)
                                 c_in = math.hypot(a_in, b_in)
-                                if c_in > 0.014 and 0.20 < L_in < 0.90:
+                                if c_in > 0.014 and 0.18 < L_in < 0.92:
                                     h_in_rad = math.atan2(b_in, a_in)
                                     h_in_deg = (math.degrees(h_in_rad) + 360.0) % 360.0
                                     dh_skin = abs(((h_in_deg - 46.0 + 180.0) % 360.0) - 180.0)
-                                    if dh_skin < 32.0:
-                                        w_sk = (math.cos((dh_skin / 32.0) * math.pi * 0.5) ** 2)
-                                        w_sk *= smoothstep(0.014, 0.032, c_in) * (1.0 - smoothstep(0.115, 0.165, c_in))
-                                        w_sk *= smoothstep(0.20, 0.34, L_in) * (1.0 - smoothstep(0.80, 0.92, L_in))
+                                    if dh_skin < 34.0:
+                                        w_sk = (math.cos((dh_skin / 34.0) * math.pi * 0.5) ** 2)
+                                        w_sk *= smoothstep(0.014, 0.030, c_in) * (1.0 - smoothstep(0.120, 0.175, c_in))
+                                        w_sk *= smoothstep(0.18, 0.32, L_in) * (1.0 - smoothstep(0.82, 0.94, L_in))
                                         if w_sk > 1e-4:
                                             c_cur = math.hypot(oa, ob)
                                             h_cur = math.atan2(ob, oa)
-                                            # Damp shadow-skin chroma spike & preserve hue continuity across cheek-to-forehead
                                             if portrait_guard:
                                                 target_c = min(c_cur, c_in * 0.99)
-                                                c_cur = c_cur * (1.0 - 0.85 * w_sk) + target_c * (0.85 * w_sk)
-                                            coh = max(0.35 if portrait_guard else 0.0, skin_coherence)
+                                                c_cur = c_cur * (1.0 - 0.86 * w_sk) + target_c * (0.86 * w_sk)
+                                            coh = max(0.45 if portrait_guard else 0.0, skin_coherence)
                                             if coh > 0.0:
                                                 dh_err = h_cur - h_in_rad
                                                 while dh_err > math.pi:
@@ -730,38 +908,82 @@ def main():
                                 oa, ob = c_new * math.cos(h_new), c_new * math.sin(h_new)
 
                         rl, gl, bl = gamut_compress_oklab(L, oa, ob)
+                        L_sig, a_sig, b_sig = L, oa, ob
 
-                    px_off = (gy * strip_w + (bz * N + rx)) * 3
-                    strip_bytes[px_off] = int(round(lin_to_srgb(rl) * 255.0))
-                    strip_bytes[px_off + 1] = int(round(lin_to_srgb(gl) * 255.0))
-                    strip_bytes[px_off + 2] = int(round(lin_to_srgb(bl) * 255.0))
+                    # Subsample every 2nd node for 3-zone OKLab signature
+                    if (rx & 1) == 0 and (gy & 1) == 0 and (bz & 1) == 0:
+                        zk = "shad" if L_sig < 0.38 else ("mid" if L_sig < 0.72 else "hi")
+                        sig_zones[zk][0] += L_sig
+                        sig_zones[zk][1] += a_sig
+                        sig_zones[zk][2] += b_sig
+                        sig_zones[zk][3] += 1
+
+                    sr = lin_to_srgb(rl)
+                    sg = lin_to_srgb(gl)
+                    sb = lin_to_srgb(bl)
+
+                    px_idx = (gy * strip_w + (bz * N + rx)) * 3
+                    strip_bytes_8[px_idx] = int(round(sr * 255.0))
+                    strip_bytes_8[px_idx + 1] = int(round(sg * 255.0))
+                    strip_bytes_8[px_idx + 2] = int(round(sb * 255.0))
+
+                    r16 = int(round(sr * 65535.0))
+                    g16 = int(round(sg * 65535.0))
+                    b16 = int(round(sb * 65535.0))
+                    strip_u16[px_idx] = r16
+                    strip_u16[px_idx + 1] = g16
+                    strip_u16[px_idx + 2] = b16
+
+                    px16_off = px_idx * 2
+                    strip_bytes_16be[px16_off] = (r16 >> 8) & 0xFF
+                    strip_bytes_16be[px16_off + 1] = r16 & 0xFF
+                    strip_bytes_16be[px16_off + 2] = (g16 >> 8) & 0xFF
+                    strip_bytes_16be[px16_off + 3] = g16 & 0xFF
+                    strip_bytes_16be[px16_off + 4] = (b16 >> 8) & 0xFF
+                    strip_bytes_16be[px16_off + 5] = b16 & 0xFF
 
         png_path = os.path.join(LUTS_DIR, f"{st['slug']}.png")
-        png_bytes = write_rgb_png(png_path, strip_w, strip_h, strip_bytes)
-        master_rows.extend(strip_bytes)
+        png_bytes = write_rgb8_png(png_path, strip_w, strip_h, strip_bytes_8)
+        master_rows_8.extend(strip_bytes_8)
+        master_rows_16be.extend(strip_bytes_16be)
 
-        # Quantitative Colorimetric Audit
-        g119 = sample_tetrahedral_rgb8(strip_bytes, 119, 119, 119)
-        g179 = sample_tetrahedral_rgb8(strip_bytes, 179, 179, 179)
-        sk_sh = sample_tetrahedral_rgb8(strip_bytes, 168, 116, 95)
-        sk_hi = sample_tetrahedral_rgb8(strip_bytes, 194, 150, 130)
-        yel = sample_tetrahedral_rgb8(strip_bytes, 231, 199, 31)
+        # Quantitative Colorimetric Audit on True 16-Bit Lattice
+        def s16_255(r8, g8, b8):
+            rgb01 = sample_tetrahedral_u16(strip_u16, r8 / 255.0, g8 / 255.0, b8 / 255.0)
+            return [round(c * 255.0, 2) for c in rgb01]
 
-        # Check 64-step neutral monotonicity & smoothness around 18% grey (no C1 kink)
+        g119 = s16_255(119, 119, 119)
+        g179 = s16_255(179, 179, 179)
+        sk_sh = s16_255(168, 116, 95)
+        sk_hi = s16_255(194, 150, 130)
+        yel = s16_255(231, 199, 31)
+
+        # 64-step monotonicity + 1024-step 16-bit smoothness check (second difference)
         prev_l = -1.0
         monotonic_ok = True
         slopes = []
         for s_i in range(65):
-            v = s_i * (255.0 / 64.0)
-            out_g = sample_tetrahedral_rgb8(strip_bytes, v, v, v)
-            cur_l = 0.2126 * out_g[0] + 0.7152 * out_g[1] + 0.0722 * out_g[2]
+            v = s_i / 64.0
+            out_g = sample_tetrahedral_u16(strip_u16, v, v, v)
+            cur_l = (0.2126 * out_g[0] + 0.7152 * out_g[1] + 0.0722 * out_g[2]) * 255.0
             if prev_l >= 0:
-                if cur_l < prev_l - 0.25:
+                if cur_l < prev_l - 0.15:
                     monotonic_ok = False
                 slopes.append(cur_l - prev_l)
             prev_l = cur_l
-        # Check slope ratio right across sRGB 117.2 (step ~29 -> 30)
         mid_slope_ratio = round(max(slopes[30], 0.1) / max(slopes[28], 0.1), 2)
+
+        # Verify 16-bit sub-8-bit ramp continuity (2048 fine steps in shadow/midtone [0.02..0.50])
+        ramp_vals = []
+        for k in range(513):
+            u = 0.02 + (k / 512.0) * 0.48
+            out_u = sample_tetrahedral_u16(strip_u16, u, u, u)
+            ramp_vals.append(0.2126 * out_u[0] + 0.7152 * out_u[1] + 0.0722 * out_u[2])
+        max_second_diff = 0.0
+        for k in range(1, len(ramp_vals) - 1):
+            d2 = abs(ramp_vals[k + 1] - 2.0 * ramp_vals[k] + ramp_vals[k - 1])
+            if d2 > max_second_diff:
+                max_second_diff = d2
 
         _, a_sh, b_sh = lin_to_oklab(srgb_to_lin(sk_sh[0] / 255), srgb_to_lin(sk_sh[1] / 255), srgb_to_lin(sk_sh[2] / 255))
         _, a_hi, b_hi = lin_to_oklab(srgb_to_lin(sk_hi[0] / 255), srgb_to_lin(sk_hi[1] / 255), srgb_to_lin(sk_hi[2] / 255))
@@ -771,10 +993,14 @@ def main():
         if hue_drift > 180:
             hue_drift = 360 - hue_drift
 
+        oklab_sig = {}
+        for zk in ("shad", "mid", "hi"):
+            cnt = max(1, sig_zones[zk][3])
+            oklab_sig[zk] = [round(sig_zones[zk][0] / cnt, 4), round(sig_zones[zk][1] / cnt, 4), round(sig_zones[zk][2] / cnt, 4)]
+
         print(
-            f"[{idx_stock:2d}] {st['slug']:22s} ({png_bytes//1024:2d}KB) | "
-            f"g119={g119} | g179={g179} | skC={chroma_ratio_sh:.2f}x | "
-            f"drift={hue_drift:4.1f}deg | kink={mid_slope_ratio:.2f} | mono={monotonic_ok}"
+            f"[{idx_stock:2d}] {st['slug']:23s} | g119={g119[0]:5.1f} | g179={g179[0]:5.1f} | "
+            f"skC={chroma_ratio_sh:.2f}x | drift={hue_drift:4.1f}deg | d2_16b={max_second_diff:.5f}"
         )
 
         manifest_stocks.append({
@@ -786,11 +1012,13 @@ def main():
             "process": st["process"],
             "iso": st["iso"],
             "nativeWBKelvin": st["wb"],
+            "experimentalFalseColor": bool(st.get("experimental_false_color", False)),
             "lutPath": f"luts/{st['slug']}.png",
             "lutSize": 33,
             "pngBytes": png_bytes,
             "grain": st["grain"],
             "halation": st["halation"],
+            "oklabSignature": oklab_sig,
             "source": st["source"],
             "license": st["license"],
             "description": st["desc"],
@@ -803,25 +1031,34 @@ def main():
                 "skinChromaRatio": round(chroma_ratio_sh, 3),
                 "skinHueGradientDriftDeg": round(hue_drift, 2),
                 "midGreySlopeRatio": mid_slope_ratio,
+                "max16BitSecondDiff": round(max_second_diff, 6),
                 "monotonic": monotonic_ok
             }
         })
 
-    atlas_path = os.path.join(LUTS_DIR, "master_atlas_33.png")
-    atlas_size = write_rgb_png(atlas_path, strip_w, strip_h * len(STOCK_SPECS), master_rows)
-    print(f"\nWrote master_atlas_33.png: {strip_w}x{strip_h * len(STOCK_SPECS)} ({atlas_size / 1024:.1f} KB)")
+    atlas8_path = os.path.join(LUTS_DIR, "master_atlas_33.png")
+    atlas8_size = write_rgb8_png(atlas8_path, strip_w, strip_h * len(STOCK_SPECS), master_rows_8)
+
+    atlas16_path = os.path.join(LUTS_DIR, "master_atlas_33_16bit.png")
+    atlas16_size = write_rgb16be_png(atlas16_path, strip_w, strip_h * len(STOCK_SPECS), master_rows_16be)
+
+    print(f"\nWrote 8-bit  master_atlas_33.png      : {strip_w}x{strip_h * len(STOCK_SPECS)} ({atlas8_size / 1024:.1f} KB)")
+    print(f"Wrote 16-bit master_atlas_33_16bit.png: {strip_w}x{strip_h * len(STOCK_SPECS)} ({atlas16_size / 1024:.1f} KB)")
 
     manifest = {
-        "schemaVersion": "2.1.0",
-        "engine": "AnalogLab Studio Pro — Linear Photochemical & X-Processor 6 Engine",
+        "schemaVersion": "3.0.0",
+        "engine": "AnalogLab Studio Pro 3.0 — 16-Bit Linear Photochemical & X-Processor 6 Engine",
         "lutFormat": {
             "dimension": 33,
             "stripWidth": 1089,
             "stripHeight": 33,
             "stockCount": len(manifest_stocks),
+            "masterAtlas16Bit": "luts/master_atlas_33_16bit.png",
+            "masterAtlas16BitBytes": atlas16_size,
             "masterAtlas": "luts/master_atlas_33.png",
-            "masterAtlasBytes": atlas_size,
-            "interpolation": "WebGL2 Custom Tetrahedral (Kuhn 6-Simplex)",
+            "masterAtlasBytes": atlas8_size,
+            "bitDepth": 16,
+            "interpolation": "WebGL2 RGBA16F Custom Tetrahedral (Kuhn 6-Simplex)",
             "domain": "sRGB [0,1]^3 -> Linear RGB Optical Pipeline"
         },
         "attributions": [
@@ -836,7 +1073,7 @@ def main():
     manifest_path = os.path.join(ROOT_DIR, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
-    print(f"Wrote manifest.json ({len(manifest_stocks)} calibrated open-source LUT stocks).")
+    print(f"Wrote manifest.json ({len(manifest_stocks)} 16-bit calibrated open-source LUT stocks).")
 
 
 if __name__ == "__main__":

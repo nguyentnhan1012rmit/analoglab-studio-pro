@@ -1,7 +1,7 @@
 {
   "name": "analoglab-studio-pro",
-  "version": "2.0.0",
-  "description": "AnalogLab Studio Pro — WebGL2 Linear Photochemical Film Engine, Fujifilm X-Processor 6 (Forte Chrome) & OKLab Optimal Transport Reference Color Transfer",
+  "version": "3.0.0",
+  "description": "AnalogLab Studio Pro 3.0 — 16-Bit RGBA16F WebGL2 Photochemical Film Engine, 51 Calibrated 16-Bit 3D LUTs, Lab Chemistry, Physical Gate Optics & Post-LUT OKLab Optimal Transport Reference Mastering",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8765",

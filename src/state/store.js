@@ -1,12 +1,43 @@
 /**
- * AnalogLab Reactive Studio State Store
- * - Single source of truth for all grading, film, Fujifilm X-T6, Ref Match, curve & roll parameters
+ * AnalogLab Reactive Studio State Store (v3.0 Reference Mastering)
+ * - Single source of truth for 16-bit film stocks, Lab Scanner/Paper/Push-Pull chemistry,
+ *   Physical Film Gate mm optics, Fujifilm X-T6, Post-LUT Ref Match, Local Masks & Curves
  * - Guaranteed Pure Identity check (Reset -> 0.0 delta vs original)
- * - Undo/Redo history stack + LocalStorage custom preset persistence
+ * - Undo/Redo history stack + LocalStorage preset persistence
  * - Non-clobbering Reference Match isolation (loading Ref NEVER overwrites film stock!)
  */
 
 import FujiSimulationEngine from '../color-science/fujiSimulation.js';
+import { getRecommendedScannerForStock } from '../color-science/labPhysics.js';
+
+export function createDefaultMask(type = 'radial', idx = 1) {
+  const names = {
+    radial: `Radial Dodge/Burn ${idx}`,
+    linear: `Graduated ND ${idx}`,
+    luma: `Luminance Range ${idx}`,
+    skin: `Portrait Skin Mask ${idx}`
+  };
+  const defaultGeom = type === 'linear'
+    ? [0.5, 0.18, 0.5, 0.62]
+    : [0.5, 0.5, 0.34, 0.34];
+  return {
+    id: `msk_${Date.now()}_${idx}`,
+    name: names[type] || `Mask ${idx}`,
+    type,
+    enabled: true,
+    geom: defaultGeom,
+    feather: 0.45,
+    invert: false,
+    exposure: 0,
+    temp: 0,
+    tint: 0,
+    contrast: 0,
+    saturation: 0,
+    softness: 0,
+    rangeCenter: 0.65,
+    rangeWidth: 0.25
+  };
+}
 
 export function createDefaultState() {
   return {
@@ -20,38 +51,52 @@ export function createDefaultState() {
     filmStrength: 100,
     autoPairStockPhysics: true,
 
-    // Fujifilm X-Processor 6 Controls
-    fujiDr: 100,          // 100 | 200 | 400
-    fujiWbShiftR: 0,      // -9 .. +9
-    fujiWbShiftB: 0,      // -9 .. +9
-    fujiHiTone: 0,        // -2 .. +4
-    fujiShTone: 0,        // -2 .. +4
-    fujiColor: 0,         // -4 .. +4
-    colorChrome: 0,       // 0=Off, 1=Weak, 2=Strong
-    fxBlue: 0,            // 0=Off, 1=Weak, 2=Strong
+    // Phase 1: Lab Calibration, Scanner/Paper Profiles & Push/Pull Chemistry
+    calibMode: 'neutral',       // 'neutral' | 'authentic'
+    scannerProfile: 'bypass',   // 'bypass' | 'frontier' | 'noritsu' | 'flextight' | 'kodak2383' | 'ilford_mg'
+    pushPullEv: 0,              // -2.0 .. +3.0 EV stops
 
-    // Reference Image Optimal Transport ("Ref Match" — AGENTS.md Law 3)
+    // Phase 2: Physical Film Gate Millimeters & Multi-Scale Optics
+    gateFormatId: 'full35',     // 'full35' | 'half35' | 'cine8' | 'xpan' | 'mf645' | 'mf67' | 'lf45'
+    proMist: 0,                 // 0 .. 100 (Black Pro-Mist Diffusion)
+    dirClarity: 0,              // -100 .. +100 (Chemical DIR Eberhard Micro-Contrast)
+    rotateDeg: 0,               // -45 .. +45 (Horizon Straightening)
+    dateStampEnabled: false,    // 90s Quartz LED Date Stamp on Export
+    colorSpace: 'srgb',         // 'srgb' | 'display-p3'
+
+    // Fujifilm X-Processor 6 Controls
+    fujiDr: 100,                // 100 | 200 | 400
+    fujiWbShiftR: 0,            // -9 .. +9
+    fujiWbShiftB: 0,            // -9 .. +9
+    fujiHiTone: 0,              // -2 .. +4
+    fujiShTone: 0,              // -2 .. +4
+    fujiColor: 0,               // -4 .. +4
+    colorChrome: 0,             // 0=Off, 1=Weak, 2=Strong
+    fxBlue: 0,                  // 0=Off, 1=Weak, 2=Strong
+
+    // Phase 3: Reference Image Optimal Transport ("Ref Match" — AGENTS.md Law 3)
     refEnabled: false,
     refLumStrength: 0.55,
     refChromaStrength: 0.90,
     refProtectSkin: true,
     refName: null,
-    refPalette: [],       // K=6 dominant swatches [{r,g,b,w}]
-    refDeltaE: null,      // Live 6-zone CIEDE2000 object
+    refPalette: [],             // K=6 dominant swatches [{r,g,b,w}]
+    refDeltaE: null,            // Live post-GPU 6-zone CIEDE2000 object
+    refRecommendations: [],     // Top-3 Auto-Stock matches [{stockIndex, name, badge, deltaE00, matchPct}]
 
     // Basic WB (Bradford CAT) & Zone Tone
-    temp: 0,              // -100 .. +100
-    tint: 0,              // -100 .. +100
-    exposure: 0,          // -3.0 .. +3.0 EV
-    contrast: 0,          // -100 .. +100
-    highlights: 0,        // -100 .. +100
-    shadows: 0,           // -100 .. +100
-    whites: 0,            // -100 .. +100
-    blacks: 0,            // -100 .. +100
-    hiReconstruct: 0,     // 0 .. 100
-    colorDensity: 100,    // 50 .. 150 (100 = neutral, ZERO clamp 1.45)
-    vibrance: 0,          // -100 .. +100
-    saturation: 0,        // -100 .. +100
+    temp: 0,                    // -100 .. +100
+    tint: 0,                    // -100 .. +100
+    exposure: 0,                // -3.0 .. +3.0 EV
+    contrast: 0,                // -100 .. +100
+    highlights: 0,              // -100 .. +100
+    shadows: 0,                 // -100 .. +100
+    whites: 0,                  // -100 .. +100
+    blacks: 0,                  // -100 .. +100
+    hiReconstruct: 0,           // 0 .. 100
+    colorDensity: 100,          // 50 .. 150 (100 = neutral)
+    vibrance: 0,                // -100 .. +100
+    saturation: 0,              // -100 .. +100
 
     // DSLR Film Negative Inverter
     negInvert: false,
@@ -59,18 +104,18 @@ export function createDefaultState() {
 
     // Optics: Halation, Bloom, Tri-Pack MTF, Vignette & Grain
     halEnabled: false,
-    halAmp: 0,            // 0 .. 100
-    halThreshold: 0.76,   // 0.45 .. 0.95
-    halRadius: 1.0,       // 0.5 .. 2.0
-    halHue: 22,           // 0 .. 60
+    halAmp: 0,                  // 0 .. 100
+    halThreshold: 0.76,         // 0.45 .. 0.95
+    halRadius: 1.0,             // 0.5 .. 2.0
+    halHue: 22,                 // 0 .. 60
     bloomEnabled: false,
-    bloomAmp: 0,          // 0 .. 100
-    mtfSoftness: 0,       // 0 .. 100
-    vignette: 0,          // 0 .. 100
+    bloomAmp: 0,                // 0 .. 100
+    mtfSoftness: 0,             // 0 .. 100
+    vignette: 0,                // 0 .. 100
     grainEnabled: false,
-    grainAmt: 0,          // 0 .. 100
-    grainSize: 26,        // 0 .. 100
-    grainRough: 35,       // 0 .. 100
+    grainAmt: 0,                // 0 .. 100
+    grainSize: 26,              // 0 .. 100
+    grainRough: 35,             // 0 .. 100
     grainSeed: 1,
 
     // Lab Scanner Operator Y / M / C / D Printer Lights (-5 .. +5)
@@ -100,15 +145,24 @@ export function createDefaultState() {
       b: [[0, 0], [1, 1]]
     },
 
-    // Presentation, Gate & Surround
-    viewMode: 'loupe',    // 'loupe' | 'split' | 'compare3'
+    // Phase 4: Local Darkroom Masks (up to 4 simultaneous real-time GPU masks)
+    masks: [],
+    activeMaskIdx: -1,
+    showMaskGuides: true,
+
+    // Presentation, Diagnostics, Snapshots & Interactive Eyedroppers
+    viewMode: 'loupe',          // 'loupe' | 'split' | 'compare3'
     splitPos: 0.5,
     peekOriginal: false,
     bypass: false,
     zebraEnabled: false,
-    gateAspect: 0,        // 0=Original, 1.5=3:2, 1.333=4:3, 0.8=4:5, 1=1:1, 1.778=16:9, 2.708=XPan
-    borderStyle: 0,       // 0=None, 1=35mm Sprocket, 2=Frontier Rim, 3=120 V-Notch, 4=Polaroid
-    mattePreset: 'charcoal' // 'charcoal' | 'grey50' | 'obsidian' | 'rag'
+    falseColorEnabled: false,
+    compareSnapshot: false,
+    snapshotLabel: null,
+    activeTool: 'none',         // 'none' | 'wb_picker' | 'neg_picker'
+    gateAspect: 0,
+    borderStyle: 0,
+    mattePreset: 'charcoal'
   };
 }
 
@@ -121,12 +175,14 @@ export function checkIsPureIdentity(s) {
   if (s.grainEnabled && s.grainAmt > 0) return false;
   if (s.colorChrome > 0 || s.fxBlue > 0 || s.fujiDr > 100) return false;
   if (Math.abs(s.colorDensity - 100) > 1e-4) return false;
+  if (s.calibMode === 'authentic' || (s.scannerProfile && s.scannerProfile !== 'bypass')) return false;
 
   const zeroScalars = [
     s.temp, s.tint, s.exposure, s.contrast, s.highlights, s.shadows,
     s.whites, s.blacks, s.hiReconstruct, s.vibrance, s.saturation,
     s.mtfSoftness, s.vignette, s.labY, s.labM, s.labC, s.labD,
-    s.fujiWbShiftR, s.fujiWbShiftB, s.fujiHiTone, s.fujiShTone, s.fujiColor
+    s.fujiWbShiftR, s.fujiWbShiftB, s.fujiHiTone, s.fujiShTone, s.fujiColor,
+    s.pushPullEv || 0, s.proMist || 0, s.dirClarity || 0, s.rotateDeg || 0
   ];
   for (const v of zeroScalars) {
     if (Math.abs(v) > 1e-4) return false;
@@ -134,13 +190,18 @@ export function checkIsPureIdentity(s) {
   for (const arr of [s.wheelLift, s.wheelGamma, s.wheelGain]) {
     if (Math.abs(arr[0]) + Math.abs(arr[1]) + Math.abs(arr[2]) > 1e-4) return false;
   }
+  if (Array.isArray(s.masks)) {
+    for (const m of s.masks) {
+      if (m && m.enabled) {
+        const mag = Math.abs(m.exposure || 0) + Math.abs(m.temp || 0) + Math.abs(m.tint || 0) +
+          Math.abs(m.contrast || 0) + Math.abs(m.saturation || 0) + Math.abs(m.softness || 0);
+        if (mag > 1e-4) return false;
+      }
+    }
+  }
   return true;
 }
 
-/**
- * Evaluates monotone cubic Hermite spline (Fritsch-Carlson) for a channel's control points
- * into a 256-entry [0..1] array.
- */
 export function bakeCurveChannel(points) {
   const pts = [...points].sort((a, b) => a[0] - b[0]);
   const n = pts.length;
@@ -193,7 +254,7 @@ export function bakeAllToneCurvesRgba(curvePoints) {
   return rgba;
 }
 
-const STORAGE_KEY_PRESETS = 'analoglab_studio_v2_presets';
+const STORAGE_KEY_PRESETS = 'analoglab_studio_v3_presets';
 
 export class StudioStore {
   constructor() {
@@ -225,11 +286,17 @@ export class StudioStore {
 
   reset(keepRefImage = false) {
     const prevRef = keepRefImage
-      ? { refName: this.state.refName, refPalette: this.state.refPalette, refDeltaE: this.state.refDeltaE }
+      ? {
+          refName: this.state.refName,
+          refPalette: this.state.refPalette,
+          refDeltaE: this.state.refDeltaE,
+          refRecommendations: this.state.refRecommendations
+        }
       : {};
     const prevView = {
       viewMode: this.state.viewMode,
-      mattePreset: this.state.mattePreset
+      mattePreset: this.state.mattePreset,
+      colorSpace: this.state.colorSpace
     };
     this.state = { ...createDefaultState(), ...prevRef, ...prevView };
     this.pushHistory('Reset to Pure Original');
@@ -243,7 +310,6 @@ export class StudioStore {
       analogStockIndex: stockObj.index,
       fujiRecipeId: null,
       filmStrength: 100,
-      // Reset Fujifilm-specific tone params so stocks never bleed into each other
       fujiDr: 100,
       fujiWbShiftR: 0,
       fujiWbShiftB: 0,
@@ -266,6 +332,9 @@ export class StudioStore {
         next.halThreshold = stockObj.halation.threshold;
         next.halRadius = stockObj.halation.radius;
         next.halHue = stockObj.halation.hue;
+      }
+      if (this.state.calibMode === 'authentic') {
+        next.scannerProfile = getRecommendedScannerForStock(stockObj);
       }
     }
     this.patch(next, `Stock: ${stockObj.name}`);
@@ -309,6 +378,28 @@ export class StudioStore {
       halEnabled: false,
       halAmp: 0
     }, `Fuji Recipe: ${recipe.name}`);
+  }
+
+  addLocalMask(type = 'radial') {
+    if (this.state.masks.length >= 4) return null;
+    const m = createDefaultMask(type, this.state.masks.length + 1);
+    const masks = [...this.state.masks, m];
+    this.patch({ masks, activeMaskIdx: masks.length - 1, showMaskGuides: true }, `Add ${m.name}`);
+    return m;
+  }
+
+  updateActiveMask(partial, historyLabel = null) {
+    const idx = this.state.activeMaskIdx;
+    if (idx < 0 || idx >= this.state.masks.length) return;
+    const masks = this.state.masks.map((m, i) => (i === idx ? { ...m, ...partial } : m));
+    this.patch({ masks }, historyLabel);
+  }
+
+  deleteMask(idx) {
+    if (idx < 0 || idx >= this.state.masks.length) return;
+    const masks = this.state.masks.filter((_, i) => i !== idx);
+    const activeMaskIdx = masks.length === 0 ? -1 : Math.min(idx, masks.length - 1);
+    this.patch({ masks, activeMaskIdx }, 'Delete Local Mask');
   }
 
   pushHistory(label) {
@@ -367,9 +458,9 @@ export class StudioStore {
 
   applyPresetState(presetState, label = 'Preset') {
     const merged = { ...createDefaultState(), ...JSON.parse(JSON.stringify(presetState)) };
-    // Preserve current reference image attachment & view state
     merged.refName = this.state.refName;
     merged.refPalette = this.state.refPalette;
+    merged.refRecommendations = this.state.refRecommendations;
     merged.viewMode = this.state.viewMode;
     this.state = merged;
     this.pushHistory(`Preset: ${label}`);
@@ -378,7 +469,7 @@ export class StudioStore {
 
   _loadUserPresets() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_PRESETS);
+      const raw = localStorage.getItem(STORAGE_KEY_PRESETS) || localStorage.getItem('analoglab_studio_v2_presets');
       return raw ? JSON.parse(raw) : [];
     } catch (_) {
       return [];

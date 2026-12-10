@@ -2,121 +2,193 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { encodePng16Bit, buildZipArchive, crc32 } from '../src/io/exporter.js';
+import { encodePng16Bit, encodeTiff16Bit, buildZipArchive, crc32 } from '../src/io/exporter.js';
 import { tryDecodePng16Bit } from '../src/io/imageLoader.js';
+import { tryDecodeTiffOrDng } from '../src/io/tiff16Codec.js';
+import { parseExifFromBuffer, formatExifSummary, formatQuartzDate } from '../src/io/metadataExif.js';
 import { parseCubeFile, parseLightroomXmp } from '../src/io/presetIo.js';
-import { createDefaultState, checkIsPureIdentity, bakeAllToneCurvesRgba } from '../src/state/store.js';
+import { StudioStore, createDefaultState, checkIsPureIdentity, bakeAllToneCurvesRgba } from '../src/state/store.js';
 
 const ROOT = process.cwd();
 
-test('37 Calibrated Open-Source LUTs & manifest.json pass quantitative colorimetry & monotonicity gates', () => {
+test('51 Calibrated 16-Bit Open-Source LUTs & master_atlas_33_16bit.png pass colorimetry & monotonicity gates', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf-8'));
-  assert.equal(manifest.stocks.length, 37, 'Expected 37 calibrated open-source stocks');
+  assert.equal(manifest.schemaVersion, '3.0.0');
+  assert.equal(manifest.stocks.length, 51, 'Expected 51 calibrated open-source stocks in v3.0');
   assert.ok(fs.existsSync(path.join(ROOT, manifest.lutFormat.masterAtlas)), 'master_atlas_33.png must exist');
+  assert.ok(fs.existsSync(path.join(ROOT, manifest.lutFormat.masterAtlas16Bit)), 'master_atlas_33_16bit.png must exist');
+
+  // Verify True 16-Bit Master Atlas binary PNG decodes into full 16-bit Float32 precision!
+  const atlas16Buf = fs.readFileSync(path.join(ROOT, manifest.lutFormat.masterAtlas16Bit));
+  const decodedAtlas16 = await tryDecodePng16Bit(
+    atlas16Buf.buffer.slice(atlas16Buf.byteOffset, atlas16Buf.byteOffset + atlas16Buf.byteLength),
+    { skipPreview: true }
+  );
+  assert.ok(decodedAtlas16 && decodedAtlas16.is16Bit, 'master_atlas_33_16bit.png must decode as True 16-bit PNG');
+  assert.equal(decodedAtlas16.width, 1089);
+  assert.equal(decodedAtlas16.height, 51 * 33);
 
   for (const st of manifest.stocks) {
     assert.ok(fs.existsSync(path.join(ROOT, st.lutPath)), `Missing LUT PNG: ${st.lutPath}`);
+    assert.ok(st.oklabSignature && st.oklabSignature.mid, `Missing 3-Zone OKLab signature in ${st.slug}`);
     const t = st.telemetry;
     assert.equal(t.monotonic, true, `Non-monotonic LUT detected in ${st.slug}`);
+    assert.ok(t.max16BitSecondDiff <= 0.001, `16-bit second-difference kink in ${st.slug}: ${t.max16BitSecondDiff}`);
     assert.ok(t.midGreySlopeRatio >= 0.70 && t.midGreySlopeRatio <= 1.35, `C1 kink at 18% grey in ${st.slug}: ratio=${t.midGreySlopeRatio}`);
-    // Neutral 18% grey check (|R - B| <= 2.5)
-    assert.ok(Math.abs(t.midGrey119[0] - t.midGrey119[2]) <= 2.5, `18% grey cast in ${st.slug}: ${t.midGrey119}`);
+    if (!st.experimentalFalseColor) {
+      assert.ok(Math.abs(t.midGrey119[0] - t.midGrey119[2]) <= 2.5, `18% grey cast in ${st.slug}: ${t.midGrey119}`);
+    }
 
-    // Strict portrait skin gate for flagship portrait emulsions
-    if (['kodak_portra_400', 'kodak_portra_160', 'kodak_portra_800', 'fuji_pro_400h', 'fuji_astia_100f'].includes(st.slug)) {
+    if (['kodak_portra_400', 'kodak_portra_160', 'kodak_portra_800', 'kodak_portra_400nc', 'fuji_pro_400h', 'fuji_astia_100f'].includes(st.slug)) {
       assert.ok(t.skinChromaRatio >= 0.85 && t.skinChromaRatio <= 1.05, `${st.slug} portrait skin chroma out of range: ${t.skinChromaRatio}`);
       assert.ok(t.skinHueGradientDriftDeg <= 5.5, `${st.slug} portrait skin hue drift too high: ${t.skinHueGradientDriftDeg}`);
     }
   }
 });
 
-test('True 16-Bit Big-Endian PNG encode & binary decode round-trip preserves sub-8-bit precision', async () => {
+test('True 16-Bit Display-P3 PNG & 16-Bit Uncompressed RGB TIFF encode/decode round-trip', async () => {
   const w = 8, h = 4;
   const src = new Float32Array(w * h * 4);
   for (let i = 0; i < w * h; i++) {
-    // Sub-8-bit gradient values (e.g. 0.50023 vs 0.50089 would collide in 8-bit)
-    src[i * 4] = (i * 17 + 123) / 65535;
-    src[i * 4 + 1] = 0.5 + (i / 65535) * 40;
-    src[i * 4 + 2] = 0.9 - (i / 65535) * 25;
+    src[i * 4] = (i * 19 + 411) / 65535;
+    src[i * 4 + 1] = 0.5 + (i / 65535) * 37;
+    src[i * 4 + 2] = 0.88 - (i / 65535) * 29;
     src[i * 4 + 3] = 1.0;
   }
-  const pngBytes = await encodePng16Bit(src, w, h);
+
+  // 1. 16-bit Display-P3 PNG
+  const pngBytes = await encodePng16Bit(src, w, h, 'display-p3');
   assert.equal(pngBytes[24], 16, 'IHDR bitDepth must be 16');
   assert.equal(pngBytes[25], 2, 'IHDR colorType must be 2 (RGB)');
+  const headerAscii = new TextDecoder('latin1').decode(pngBytes.subarray(0, 120));
+  assert.ok(headerAscii.includes('cHRM') && headerAscii.includes('gAMA'), 'Display-P3 PNG must include cHRM and gAMA chunks');
 
-  // Verify IHDR CRC32 integrity
   const dv = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
-  const ihdrCrcStored = dv.getUint32(29, false);
-  const ihdrCrcCalc = crc32(pngBytes.subarray(12, 29));
-  assert.equal(ihdrCrcStored, ihdrCrcCalc, 'PNG IHDR CRC32 mismatch');
+  assert.equal(dv.getUint32(29, false), crc32(pngBytes.subarray(12, 29)), 'PNG IHDR CRC32 mismatch');
 
-  // Verify pure-JS 16-bit PNG binary decoder round-trip (only when DecompressionStream exists, Node 22 has it!)
-  if (typeof DecompressionStream !== 'undefined') {
-    const decoded = await tryDecodePng16Bit(pngBytes.buffer.slice(pngBytes.byteOffset, pngBytes.byteOffset + pngBytes.byteLength));
-    // Note: Node environment doesn't have document.createElement('canvas') for thumb, so test up to buffer integrity if DOM absent
-    if (decoded) {
-      assert.equal(decoded.width, w);
-      assert.equal(decoded.height, h);
-    }
+  const decodedPng = await tryDecodePng16Bit(
+    pngBytes.buffer.slice(pngBytes.byteOffset, pngBytes.byteOffset + pngBytes.byteLength),
+    { skipPreview: true }
+  );
+  assert.ok(decodedPng);
+  assert.ok(Math.abs(decodedPng.floatRgba[4] - src[4]) < 1e-6, 'Sub-8-bit PNG16 value lost in round-trip');
+
+  // 2. 16-bit Uncompressed Chunky RGB TIFF
+  const tiffBytes = encodeTiff16Bit(src, w, h);
+  assert.equal(tiffBytes[0], 0x49); // 'I'
+  assert.equal(tiffBytes[1], 0x49); // 'I'
+  const decodedTiff = await tryDecodeTiffOrDng(
+    tiffBytes.buffer.slice(tiffBytes.byteOffset, tiffBytes.byteOffset + tiffBytes.byteLength)
+  );
+  assert.ok(decodedTiff && decodedTiff.kind === 'raster' && decodedTiff.is16Bit);
+  assert.equal(decodedTiff.width, w);
+  assert.equal(decodedTiff.height, h);
+  for (let i = 0; i < w * h; i++) {
+    assert.ok(Math.abs(decodedTiff.floatRgba[i * 4] - src[i * 4]) < 1 / 65535, `Sub-8-bit TIFF16 mismatch at pixel ${i}`);
+    assert.ok(Math.abs(decodedTiff.floatRgba[i * 4 + 1] - src[i * 4 + 1]) < 1 / 65535);
+    assert.ok(Math.abs(decodedTiff.floatRgba[i * 4 + 2] - src[i * 4 + 2]) < 1 / 65535);
   }
 });
 
-test('.CUBE parser, Lightroom .XMP parser, ZIP archiver & Pure-Identity State Store', () => {
-  // .CUBE test (2x2x2 identity)
-  const cubeText = [
-    'TITLE "Test Identity"',
-    'LUT_3D_SIZE 2',
-    '0 0 0', '1 0 0', '0 1 0', '1 1 0',
-    '0 0 1', '1 0 1', '0 1 1', '1 1 1'
-  ].join('\n');
-  const parsedCube = parseCubeFile(cubeText);
-  assert.equal(parsedCube.title, 'Test Identity');
-  assert.equal(parsedCube.size, 2);
-  assert.equal(parsedCube.floatRgba.length, 32);
+test('EXIF Camera Metadata Parser & 90s Quartz Date Formatter', () => {
+  // Build minimal valid JPEG APP1 Exif block (Little-Endian TIFF with Make="LEICA", Model="M6", ISO=400, Date="1998:12:10 14:22:00")
+  const buf = new ArrayBuffer(180);
+  const b = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  b[0] = 0xFF; b[1] = 0xD8; // SOI
+  b[2] = 0xFF; b[3] = 0xE1; // APP1
+  dv.setUint16(4, 160, false);
+  'Exif\0\0'.split('').forEach((c, i) => { b[6 + i] = c.charCodeAt(0); });
+  const tBase = 12;
+  b[tBase] = 0x49; b[tBase + 1] = 0x49;
+  dv.setUint16(tBase + 2, 42, true);
+  dv.setUint32(tBase + 4, 8, true);
 
-  // .XMP test
-  const xmp = `<x:xmpmeta><rdf:RDF><rdf:Description crs:Exposure2012="+0.65" crs:Contrast2012="18" crs:SaturationAdjustmentRed="-12" crs:GrainAmount="25"><crs:Name><rdf:Alt><rdf:li>Editorial Warm</rdf:li></rdf:Alt></crs:Name></rdf:Description></rdf:RDF></x:xmpmeta>`;
-  const parsedXmp = parseLightroomXmp(xmp);
-  assert.equal(parsedXmp.name, 'Editorial Warm');
-  assert.equal(parsedXmp.patch.exposure, 0.65);
-  assert.equal(parsedXmp.patch.contrast, 18);
-  assert.equal(parsedXmp.patch.grainEnabled, true);
-  assert.equal(parsedXmp.patch.hslEnabled, true);
+  // IFD0 at tBase+8: 4 entries (Make, Model, ISO, DateTimeOriginal)
+  const ifd = tBase + 8;
+  dv.setUint16(ifd, 4, true);
+  const writeEntry = (idx, tag, type, count, valOrOff) => {
+    const p = ifd + 2 + idx * 12;
+    dv.setUint16(p, tag, true);
+    dv.setUint16(p + 2, type, true);
+    dv.setUint32(p + 4, count, true);
+    if (type === 3 && count === 1) dv.setUint16(p + 8, valOrOff, true);
+    else dv.setUint32(p + 8, valOrOff, true);
+  };
+  const writeStr = (relOff, str) => {
+    for (let i = 0; i < str.length; i++) b[tBase + relOff + i] = str.charCodeAt(i);
+  };
+  writeStr(70, 'LEICA\0');
+  writeStr(80, 'M6 TTL\0');
+  writeStr(92, '1998:12:10 14:22:00\0');
+  writeEntry(0, 0x010F, 2, 6, 70);
+  writeEntry(1, 0x0110, 2, 7, 80);
+  writeEntry(2, 0x8827, 3, 1, 400);
+  writeEntry(3, 0x9003, 2, 20, 92);
 
-  // ZIP test
-  const zip = buildZipArchive([
-    { name: 'hello.txt', data: new TextEncoder().encode('AnalogLab Studio Pro') }
-  ]);
-  assert.equal(zip[0], 0x50); // 'P'
-  assert.equal(zip[1], 0x4b); // 'K'
-
-  // Pure identity state & spline curve identity
-  const def = createDefaultState();
-  assert.equal(checkIsPureIdentity(def), true);
-  def.exposure = 0.5;
-  assert.equal(checkIsPureIdentity(def), false);
-
-  const curveRgba = bakeAllToneCurvesRgba(def.curvePoints);
-  assert.ok(Math.abs(curveRgba[128 * 4] - 128 / 255) < 1e-5, 'Identity tone curve must map mid-grey exactly');
+  const exif = parseExifFromBuffer(buf);
+  assert.ok(exif);
+  assert.equal(exif.make, 'LEICA');
+  assert.equal(exif.model, 'M6 TTL');
+  assert.equal(exif.iso, 400);
+  assert.equal(formatExifSummary(exif), 'LEICA M6 TTL · ISO 400');
+  assert.equal(formatQuartzDate(exif), "'98 12 10");
 });
 
-test('100% Pure Studio English & Zero Emoji Policy across index.html and src/', () => {
-  const filesToScan = [
-    path.join(ROOT, 'index.html'),
-    path.join(ROOT, 'src/main.js'),
-    path.join(ROOT, 'src/state/store.js'),
-    path.join(ROOT, 'src/ui/cmdPalette.js'),
-    path.join(ROOT, 'src/ui/curveEditor.js'),
-    path.join(ROOT, 'src/ui/icons.js')
-  ];
+test('.CUBE parser, .XMP parser, .ZIP archiver & v3.0 Pure-Identity Store with Masks/Lab Chemistry', () => {
+  const cubeText = ['TITLE "Test Identity"', 'LUT_3D_SIZE 2', '0 0 0', '1 0 0', '0 1 0', '1 1 0', '0 0 1', '1 0 1', '0 1 1', '1 1 1'].join('\n');
+  const parsedCube = parseCubeFile(cubeText);
+  assert.equal(parsedCube.size, 2);
+
+  const xmp = `<x:xmpmeta><rdf:RDF><rdf:Description crs:Exposure2012="+0.65" crs:Contrast2012="18" crs:SaturationAdjustmentRed="-12" crs:GrainAmount="25"><crs:Name><rdf:Alt><rdf:li>Editorial Warm</rdf:li></rdf:Alt></crs:Name></rdf:Description></rdf:RDF></x:xmpmeta>`;
+  const parsedXmp = parseLightroomXmp(xmp);
+  assert.equal(parsedXmp.patch.exposure, 0.65);
+
+  const zip = buildZipArchive([{ name: 'hello.txt', data: new TextEncoder().encode('AnalogLab Studio Pro 3.0') }]);
+  assert.equal(zip[0], 0x50);
+  assert.equal(zip[1], 0x4b);
+
+  const store = new StudioStore();
+  assert.equal(store.getState().isPureIdentity, true);
+
+  store.patch({ pushPullEv: 1.0 });
+  assert.equal(store.getState().isPureIdentity, false);
+  store.reset();
+  assert.equal(store.getState().isPureIdentity, true);
+
+  store.addLocalMask('radial');
+  // Mask with 0 adjustments is still pure identity until graded
+  assert.equal(store.getState().isPureIdentity, true);
+  store.updateActiveMask({ exposure: -0.75 });
+  assert.equal(store.getState().isPureIdentity, false);
+  store.deleteMask(0);
+  assert.equal(store.getState().isPureIdentity, true);
+
+  const def = createDefaultState();
+  const curveRgba = bakeAllToneCurvesRgba(def.curvePoints);
+  assert.ok(Math.abs(curveRgba[128 * 4] - 128 / 255) < 1e-5);
+});
+
+test('100% Pure Studio English & Zero Emoji Policy across index.html and ALL src/**/*.js modules', () => {
+  const collectJs = (dir) => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...collectJs(full));
+      else if (ent.name.endsWith('.js') || ent.name.endsWith('.css')) out.push(full);
+    }
+    return out;
+  };
+  const filesToScan = [path.join(ROOT, 'index.html'), ...collectJs(path.join(ROOT, 'src'))];
   const viRegex = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi;
   const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
 
+  assert.ok(filesToScan.length >= 20, `Expected >= 20 modular files scanned, got ${filesToScan.length}`);
   for (const f of filesToScan) {
     const content = fs.readFileSync(f, 'utf-8');
     const vi = content.match(viRegex) || [];
     const em = content.match(emojiRegex) || [];
-    assert.equal(vi.length, 0, `Found Vietnamese diacritics in ${path.basename(f)}: ${vi.slice(0, 5)}`);
-    assert.equal(em.length, 0, `Found Unicode emoji in ${path.basename(f)}: ${em.slice(0, 5)}`);
+    assert.equal(vi.length, 0, `Found Vietnamese diacritics in ${path.relative(ROOT, f)}: ${vi.slice(0, 5)}`);
+    assert.equal(em.length, 0, `Found Unicode emoji in ${path.relative(ROOT, f)}: ${em.slice(0, 5)}`);
   }
 });

@@ -1,73 +1,65 @@
-# AnalogLab Studio Pro 2.0
+# AnalogLab Studio Pro 3.0 — Reference Mastering
 
-A high-precision, zero-backend **WebGL2 Linear Photochemical Film Engine**, **Fujifilm X-Processor 6 (Forte Chrome)** simulator, and **OKLab Optimal Transport Reference Color Transfer ("Ref Match")** studio built for color-critical photography workflows.
+A zero-backend **WebGL2 16-bit Linear Photochemical Film Engine**, **Fujifilm X-Processor 6** simulator, and **Post-LUT OKLab Optimal Transport Reference Match** studio for color-critical photography.
 
-## Architecture & Color Science Standards
+## Color Pipeline (AGENTS.md Law 1)
 
-Strictly follows every law in [AGENTS.md](./AGENTS.md):
+`sRGB Input -> Linear RGB -> Exposure & WB (LMS Bradford CAT) + Local Masks + Straighten -> 5-Level Optical Pyramid (Halation / Bloom / Black Pro-Mist / DIR Clarity, Linear) -> 16-bit Film 3D LUT (sampler3D, Tetrahedral) -> Post-Film OKLab Ref Match LUT -> Lab Scanner / Paper / Push-Pull -> Filmic S-Curve -> Color Chrome FX -> Physical-mm Cellular Grain -> Encode sRGB / Display-P3`
 
-1. **Strict Linear RGB Floating-Point Pipeline (`RGBA16F`)**:
-   `sRGB Input -> Decode to Linear RGB -> Exposure & WB (LMS Bradford CAT) -> Halation (Linear Red-Layer Scatter) -> Film 3D LUT (WebGL2 sampler3D Tetrahedral) -> OKLab Ref Match 3D LUT -> Smooth C-infinity Filmic S-Curve -> Color Chrome FX / FX Blue -> Luminance-Mapped 3-Layer Film Grain -> Perceptual Gamut Compression -> Encode to sRGB Output`
-2. **37 Calibrated Open-Source Analog Film 3D LUTs** (`luts/master_atlas_33.png` + `manifest.json`):
-   - Compiled via `tools/compile_and_verify_luts.py` from `spektrafilm` (CC BY-SA 4.0), `JanLohse/spectral_film_lut` (MIT), `RawTherapee` (CC BY-SA 4.0), and `flim` white/black normalization (MIT).
-   - Evaluated on GPU using native WebGL2 `sampler3D` with custom **Kuhn 6-Simplex Tetrahedral Interpolation** (`texelFetch`).
-3. **Fujifilm X-Processor 6 Simulation Engine** (`src/color-science/fujiSimulation.js`):
-   - Features **Forte Chrome** + 3 signature X-T6 recipes (**Fortia Chrome**, **Everyday Forte**, **Fortia Nights**) + 9 classic simulations (`Classic Neg`, `Classic Chrome`, `Reala Ace`, `Nostalgic Neg`, `Eterna`, `Astia`, `Provia`, `Velvia`, `Acros`), uploaded as `RGBA32F` `33×33×33` `sampler3D`.
-   - Authentic OKLCh **Color Chrome Effect** & **Color Chrome FX Blue**, LMS Bradford **WB Shift R/B (`-9..+9`)**, **DR100/200/400**, **H-Tone / S-Tone**, and **Grain Matrix**.
-4. **OKLab Optimal Transport Reference Match** (`src/color-science/refMatcher.js`):
-   - Non-destructive (never overwrites film stock or camera state).
-   - **3×3 Monge-Kantorovich Linear Optimal Transport** in `(L, a, b)` + **24-Direction Sliced Optimal Transport (SWD)** + **K-Means (`K=6`) Dominant Palette Weighting** + **Fritsch-Carlson 3-Zone Monotone Luminance Anchoring** + **Skin-Tone Hue Guard** + **Björn Ottosson Analytic Gamut Compression**.
-   - Compiled asynchronously in a Web Worker into a `33×33×33` OKLab `sampler3D` with live sliders for `Luminance Match` (default `55%`), `Chroma/Palette Match` (default `90%`), `Protect Skin Tones`, K-Means swatches, and 6-zone live **CIEDE2000 (`ΔE00`)** telemetry.
-5. **Mastering I/O & Darkroom Ergonomics**:
-   - True **16-bit PNG binary ingest** (`RGBA16F`) & **True 16-bit Big-Endian PNG master export** (ISO/IEC 15948 compliant).
-   - **1:1 GPU-Baked `.CUBE` 3D LUT** export matching live canvas output `< 1/255`.
-   - `.XMP` Lightroom Preset import, `.CUBE` LUT import, Multi-Photo Filmstrip, 35mm Contact Sheet, `.ZIP` Roll Export, 120Hz Zero-Readback GPU Scopes (`Histogram / Parade / Vectorscope / H&D`), and `Cmd/Ctrl + K` Command Palette.
+## What's in 3.0
+
+| Area | Features |
+| :--- | :--- |
+| **16-bit Color Science** | 51 calibrated open-source stocks compiled to True 16-bit PNG atlas (`luts/master_atlas_33_16bit.png`) uploaded as `RGBA16F` `sampler3D`; 8-bit fallback atlas. |
+| **Lab Chemistry** | Dual calibration (`Strict Neutral` / `Authentic Lab`), scanner/paper profiles (Frontier SP-3000, Noritsu HS-1800, Flextight X5, Kodak 2383, Ilford MG Fiber), Push/Pull `-2..+3 EV`. |
+| **Physical Gate Optics** | Super 8 / Half-Frame / 35mm / XPan / 645 / 6x7 / 4x5 in millimeters: grain and halation PSF stay identical from 1K preview to 8K tiled export (2048px tiles, 128px halo overlap). |
+| **Ref Match v3** | Film LUT evaluated on the source cloud *before* OKLab 3x3 Monge-Kantorovich + 24-dir SWD; Top-3 stock recommender; live post-GPU 6-zone CIEDE2000; "Extract to Sliders" solver; Lightroom `.XMP` export. |
+| **Studio UI** | 4 real-time GPU local masks (Radial / Graduated / Luma / Skin) with viewport drag handles; 2D Lift/Gamma/Gain wheels; Fuji 2D WB shift pad; WB `[W]` and film-rebate `[N]` eyedroppers; live GPU stock thumbnails; Snapshot A/B wipe; horizon straighten. |
+| **Scopes** | WebGL2 `gl.POINTS` additive phosphor Waveform / Parade / OKLab Vectorscope, Histogram, H&D curve, False Color zones `[F]`. |
+| **Pro I/O** | 16-bit PNG (sRGB / Display-P3 chunks), 16-bit TIFF read/write, DNG/TIFF raster + RAW embedded-preview extraction (DNG/RAF/ARW/NEF/CR2), HEIC via WebCodecs, EXIF parsing, 90s Quartz date stamp, `33^3` / `65^3` `.CUBE`, HaldCLUT Level 8, Half-Frame Diptych, Contact Sheet, `.ZIP` roll, IndexedDB session auto-save. |
 
 ## Quick Start
 
 ```bash
-# 1. Install dev dependencies (Vite)
 npm install
-
-# 2. Start local studio server on http://127.0.0.1:8765/index.html
-npm run dev
-
-# 3. Run automated color science, LUT colorimetry & codec tests
-npm test
-
-# 4. Recompile all 37 calibrated 3D LUTs & manifest.json
-npm run luts:compile
-
-# 5. Build production bundle (Cloudflare Pages ready in dist/)
-npm run build
+npm run dev          # http://127.0.0.1:8765/index.html
+npm test             # Node unit + colorimetry tests
+npm run qa:color     # Headless ColorChecker24 + skin-tone DeltaE00 gate
+npm run luts:compile # Rebuild 51 LUTs + 16-bit atlas + manifest.json
+npm run build        # Production bundle in dist/
 ```
+
+Live GPU audit (10 gates, real WebGL2 hardware): open `http://127.0.0.1:8765/index.html?qa=1`.
 
 ## Keyboard Shortcuts
 
 | Key | Action |
 | :--- | :--- |
-| `Cmd/Ctrl + K` | Spotlight Command Palette (search stocks, recipes, exports) |
+| `Cmd/Ctrl + K` | Command Palette |
 | `Cmd/Ctrl + Z` / `Shift+Z` | Undo / Redo |
 | `\` (hold) | Momentary Original Bypass |
-| `D` / `Y` / `R` | Loupe / Split-Wipe / 3-Pane Before-After-Reference |
-| `Z` (hold) | 1:1 Optical Loupe Magnifier |
-| `J` | Toggle Clipping Zebra Overlay |
-| `Tab` | Distraction-Free Cinema Mode |
+| `D` / `Y` / `R` | Loupe / Split-Wipe / 3-Pane Reference |
+| `F` | False Color Zone Map |
+| `W` / `N` | WB Eyedropper / Film Rebate Picker |
+| `J` | Clipping Zebra |
+| `Z` (hold) | 1:1 Loupe |
+| `Tab` | Cinema Mode |
 
 ## Project Structure
 
 ```text
-├── index.html                  # Clean industrial darkroom studio shell
-├── manifest.json               # 37 calibrated film stocks + telemetry metadata
-├── luts/                       # 33^3 lossless PNG LUT strips + master_atlas_33.png
+├── index.html                 # Studio shell
+├── manifest.json              # 51 stocks, telemetry, OKLab signatures (schema 3.0.0)
+├── luts/                      # 16-bit + 8-bit master atlases and per-stock strips
 ├── src/
-│   ├── main.js                 # Application controller & QA verification bridge
-│   ├── color-science/          # colorMath.js, refMatcher.js, fujiSimulation.js
-│   ├── engine/                 # webglEngine.js, scopesGpu.js, shaders/*.glsl.js
-│   ├── io/                     # imageLoader.js, exporter.js, presetIo.js, referenceChart.js
-│   ├── state/                  # store.js (reactive state, undo/redo, spline baker)
-│   ├── styles/                 # darkroom.css (ISO 12646 neutral UI)
-│   └── ui/                     # curveEditor.js, cmdPalette.js, icons.js
-├── tests/                      # Automated Node 22 unit & CIEDE2000 colorimetry gates
-└── tools/                      # compile_and_verify_luts.py & upstream manifest
+│   ├── main.js                # App controller (wires modules)
+│   ├── color-science/         # colorMath, refMatcher, fujiSimulation, labPhysics, gateFormats, stockRecommender
+│   ├── engine/                # webglEngine, scopesGpu, shaders/*.glsl.js
+│   ├── io/                    # imageLoader, tiff16Codec, rawHeicLoader, metadataExif, exporter, presetIo
+│   ├── state/                 # store (state, undo/redo, masks), projectDb (IndexedDB)
+│   ├── ui/                    # colorWheels2D, maskOverlay, eyedropper, stockBrowser, refPanel, exportController, curveEditor, cmdPalette
+│   ├── qa/                    # gpuAudit (window.__ANALOGLAB_QA__)
+│   └── styles/                # darkroom.css
+├── tests/                     # node:test suites + colorimetry_gate.mjs
+└── tools/                     # compile_and_verify_luts.py
 ```

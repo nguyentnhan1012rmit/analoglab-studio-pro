@@ -1,9 +1,9 @@
-const CACHE_NAME = 'analoglab-studio-v2';
+const CACHE_NAME = 'analoglab-studio-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './luts/master_atlas_33.png'
+  './luts/master_atlas_33_16bit.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,21 +1,25 @@
 /**
- * Zero-Readback 120Hz WebGL2 GPU Scopes & Non-Blocking PBO Cursor Densitometer
- * Supports:
- *  - Histogram (RGB + Luma)
- *  - RGB Parade (with optional Reference overlay)
- *  - OKLab Polar Vectorscope (with Skin-Tone I-line + Reference overlay)
- *  - H&D Characteristic Tone Response Curve
+ * True WebGL2 Hardware Point-Cloud Scopes (48,000 gl.POINTS Additive Phosphor Accumulation)
+ * + Non-Blocking Async PBO + fenceSync Cursor Densitometer & Post-GPU Ref Telemetry
+ *
+ * Modes:
+ *  - 'histogram' : Smooth RGB + Luma Waveform/Histogram distribution
+ *  - 'parade'    : 48,000-pt Hardware GPU RGB Parade (+ Gold Reference Overlay)
+ *  - 'vector'    : 16,000-pt Hardware GPU OKLab Polar Vectorscope (+ Skin I-Line & Ref Overlay)
+ *  - 'waveform'  : 48,000-pt Broadcast IRE Luma/RGB Waveform
+ *  - 'hd'        : Live 32-step GPU H&D Characteristic Tone Response Curve
  */
 
-const VS_SCOPE_SCATTER = `#version 300 es
+const VS_POINT_CLOUD = `#version 300 es
 precision highp float;
 
 uniform sampler2D u_tex;
-uniform ivec2 u_gridSize;   // e.g. 160 x 100
-uniform int   u_mode;       // 0 = Parade, 1 = Vectorscope, 2 = Histogram
-uniform int   u_channel;    // 0 = R, 1 = G, 2 = B, 3 = Luma (used in Parade/Histogram)
+uniform ivec2 u_grid;     // 160 x 100 = 16,000 pixels
+uniform int   u_mode;     // 0 = Parade, 1 = Vectorscope, 2 = Waveform
+uniform int   u_passCh;   // 0 = R, 1 = G, 2 = B, 3 = Ref Overlay
+uniform vec3  u_tint;
 
-out vec3 v_color;
+out vec3 v_col;
 
 float srgbToLin1(float u) {
   return (u <= 0.04045) ? (u / 12.92) : pow((max(0.0, u) + 0.055) / 1.055, 2.4);
@@ -34,63 +38,115 @@ vec3 srgbToOklab(vec3 srgb) {
 }
 
 void main() {
-  int idx = gl_VertexID;
-  int gx = idx % u_gridSize.x;
-  int gy = idx / u_gridSize.x;
-  vec2 uv = (vec2(float(gx), float(gy)) + 0.5) / vec2(u_gridSize);
-  vec3 rgb = texture(u_tex, uv).rgb;
+  int id = gl_VertexID;
+  int gx = id % u_grid.x;
+  int gy = id / u_grid.x;
+  vec2 uv = (vec2(float(gx), float(gy)) + 0.5) / vec2(u_grid);
+  vec3 rgb = texelFetch(u_tex, ivec2(gx, gy), 0).rgb;
 
-  gl_PointSize = 1.5;
+  gl_PointSize = 1.35;
 
   if (u_mode == 0) {
     // RGB Parade: 3 side-by-side columns
-    float colBase = float(u_channel) / 3.0;
-    float x = colBase + (uv.x * 0.96 + 0.02) / 3.0;
-    float y = (u_channel == 0) ? rgb.r : ((u_channel == 1) ? rgb.g : rgb.b);
-    gl_Position = vec4(x * 2.0 - 1.0, y * 1.92 - 0.96, 0.0, 1.0);
-    v_color = (u_channel == 0) ? vec3(0.95, 0.28, 0.24)
-            : ((u_channel == 1) ? vec3(0.28, 0.92, 0.45) : vec3(0.30, 0.58, 1.0));
+    int ch = u_passCh % 3;
+    float colBase = float(ch) / 3.0;
+    float x = colBase + (uv.x * 0.94 + 0.03) / 3.0;
+    float y = (ch == 0) ? rgb.r : ((ch == 1) ? rgb.g : rgb.b);
+    gl_Position = vec4(x * 2.0 - 1.0, y * 1.88 - 0.94, 0.0, 1.0);
+    v_col = u_tint;
   } else if (u_mode == 1) {
-    // OKLab Vectorscope: plot (a, b) polar space normalized to [-0.30, +0.30]
+    // OKLab Polar Vectorscope (aspect-corrected circle)
     vec3 lab = srgbToOklab(rgb);
-    vec2 p = clamp(lab.yz / 0.28, -0.95, 0.95);
-    gl_Position = vec4(p.x * 0.72, p.y * 0.92, 0.0, 1.0);
-    v_color = max(rgb, vec3(0.18));
+    vec2 p = clamp(lab.yz / 0.26, -0.96, 0.96);
+    // Scope canvas is ~310x116 (aspect ~2.67), scale X by 1/2.67 * 0.92 so circle is round!
+    gl_Position = vec4(p.x * 0.35, p.y * 0.90, 0.0, 1.0);
+    v_col = (u_passCh == 3) ? u_tint : max(rgb, vec3(0.24));
   } else {
-    // Histogram scatter (X = tone value, Y jittered for bar accumulation)
-    float val = (u_channel == 0) ? rgb.r
-              : ((u_channel == 1) ? rgb.g
-              : ((u_channel == 2) ? rgb.b : dot(rgb, vec3(0.2126, 0.7152, 0.0722))));
-    gl_Position = vec4(val * 1.96 - 0.98, 0.0, 0.0, 1.0);
-    v_color = (u_channel == 0) ? vec3(0.95, 0.25, 0.22)
-            : ((u_channel == 1) ? vec3(0.25, 0.90, 0.42)
-            : ((u_channel == 2) ? vec3(0.28, 0.55, 1.0) : vec3(0.88, 0.88, 0.90)));
+    // Broadcast RGB Overlaid Waveform
+    int ch = u_passCh % 3;
+    float x = uv.x * 0.96 + 0.02;
+    float y = (ch == 0) ? rgb.r : ((ch == 1) ? rgb.g : rgb.b);
+    gl_Position = vec4(x * 2.0 - 1.0, y * 1.88 - 0.94, 0.0, 1.0);
+    v_col = u_tint;
   }
 }
 `;
 
-const FS_SCOPE_SCATTER = `#version 300 es
+const FS_POINT_CLOUD = `#version 300 es
 precision highp float;
-in vec3 v_color;
-uniform float u_alpha;
+in vec3 v_col;
+uniform float u_energy;
 out vec4 fragColor;
 void main() {
-  fragColor = vec4(v_color * u_alpha, 1.0);
+  fragColor = vec4(v_col * u_energy, 1.0);
+}
+`;
+
+const VS_QUAD = `#version 300 es
+precision highp float;
+out vec2 v_uv;
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  v_uv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+const FS_PHOSPHOR_DISPLAY = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_accumTex;
+uniform int u_mode;
+out vec4 fragColor;
+
+void main() {
+  vec3 energy = texture(u_accumTex, v_uv).rgb;
+  // Logarithmic phosphor compression (DaVinci Resolve style crisp trace glow)
+  vec3 mapped = 1.0 - exp(-energy * 1.45);
+  vec3 bg = vec3(0.051, 0.055, 0.067);
+
+  // Graticule lines
+  float gLine = 0.0;
+  if (u_mode == 0 || u_mode == 2) {
+    // Horizontal IRE 25 / 50 / 75% guides
+    for (int i = 1; i <= 3; i++) {
+      float gy = 0.03 + 0.94 * (float(i) * 0.25);
+      if (abs(v_uv.y - gy) < 0.0045) gLine = 0.07;
+    }
+    if (u_mode == 0) {
+      if (abs(v_uv.x - 0.3333) < 0.002 || abs(v_uv.x - 0.6667) < 0.002) gLine = 0.11;
+    }
+  } else if (u_mode == 1) {
+    // Polar Vectorscope graticule rings + Skin I-line (~46 deg OKLab)
+    vec2 p = vec2((v_uv.x - 0.5) * 2.0 / 0.35, (v_uv.y - 0.5) * 2.0 / 0.90);
+    float r = length(p);
+    if (abs(r - 0.33) < 0.014 || abs(r - 0.66) < 0.014 || abs(r - 0.96) < 0.014) gLine = 0.09;
+    if ((abs(p.x) < 0.012 || abs(p.y) < 0.012) && r < 0.96) gLine = max(gLine, 0.07);
+    // Skin-tone I-line at 46 deg in quadrant I
+    vec2 skinDir = vec2(cos(radians(46.0)), sin(radians(46.0)));
+    float proj = dot(p, skinDir);
+    float perp = abs(p.x * skinDir.y - p.y * skinDir.x);
+    if (proj > 0.0 && proj < 0.96 && perp < 0.015) {
+      bg = mix(bg, vec3(0.95, 0.72, 0.18), 0.38);
+    }
+  }
+
+  fragColor = vec4(clamp(bg + vec3(gLine) + mapped, 0.0, 1.0), 1.0);
 }
 `;
 
 export class ScopeGpuRenderer {
   constructor(canvas, mainGl, mainEngine) {
     this.canvas = canvas;
-    this.ctx2d = canvas.getContext('2d');
     this.mainGl = mainGl;
     this.mainEngine = mainEngine;
-    this.mode = 'histogram'; // 'histogram' | 'parade' | 'vector' | 'hd'
+    this.mode = 'histogram'; // 'histogram' | 'waveform' | 'parade' | 'vector' | 'hd'
     this.showRefOverlay = true;
+    this.onPixelsUpdated = null;
 
-    // Non-blocking PBO reader on main WebGL2 context (128x80 scope FBO)
-    this.scopeW = 128;
-    this.scopeH = 80;
+    // 160x100 = 16,000 sample grid (48,000 RGB point-cloud vertices!)
+    this.scopeW = 160;
+    this.scopeH = 100;
     this.pbo = mainGl.createBuffer();
     this.pboSize = this.scopeW * this.scopeH * 4;
     mainGl.bindBuffer(mainGl.PIXEL_PACK_BUFFER, this.pbo);
@@ -102,15 +158,95 @@ export class ScopeGpuRenderer {
     this.latestPixels = new Uint8Array(this.pboSize);
     this.hasLatestPixels = false;
     this.refPixels = null;
-    this.refW = 0;
-    this.refH = 0;
+    this.refDownsampled = null;
 
-    // Histogram bins cache (updated asynchronously whenever PBO fence completes — zero GPU stall!)
     this.histR = new Uint32Array(256);
     this.histG = new Uint32Array(256);
     this.histB = new Uint32Array(256);
     this.histL = new Uint32Array(256);
     this.lastDrawMs = 0;
+
+    // Create overlay 2D canvas for crisp vector Histogram & H&D spline curves,
+    // while using dedicated WebGL2 hardware point-cloud context on this.canvas for Parade/Waveform/Vectorscope!
+    this._initHardwarePointCloudGl();
+  }
+
+  _initHardwarePointCloudGl() {
+    this.overlay2d = document.createElement('canvas');
+    this.overlay2d.width = this.canvas.width;
+    this.overlay2d.height = this.canvas.height;
+    this.overlay2d.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:4px;';
+    if (this.canvas.parentElement) {
+      this.canvas.parentElement.style.position = 'relative';
+      this.canvas.parentElement.appendChild(this.overlay2d);
+    }
+    this.ctx2d = this.overlay2d.getContext('2d');
+
+    const sgl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+    this.sgl = sgl;
+    if (!sgl) return;
+
+    sgl.getExtension('EXT_color_buffer_float');
+    this.progCloud = this._compileProg(sgl, VS_POINT_CLOUD, FS_POINT_CLOUD);
+    this.progDisp = this._compileProg(sgl, VS_QUAD, FS_PHOSPHOR_DISPLAY);
+    this.vao = sgl.createVertexArray();
+
+    this.sampleTex = this._makeSampleTex(sgl, this.scopeW, this.scopeH);
+    this.refSampleTex = this._makeSampleTex(sgl, this.scopeW, this.scopeH);
+    this._allocAccumFbo();
+  }
+
+  _compileProg(gl, vsSrc, fsSrc) {
+    const comp = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const p = gl.createProgram();
+    const vs = comp(gl.VERTEX_SHADER, vsSrc);
+    const fs = comp(gl.FRAGMENT_SHADER, fsSrc);
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return p;
+  }
+
+  _makeSampleTex(gl, w, h) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    return t;
+  }
+
+  _allocAccumFbo() {
+    const gl = this.sgl;
+    if (!gl) return;
+    const w = this.canvas.width, h = this.canvas.height;
+    if (this.accumTex) gl.deleteTexture(this.accumTex);
+    if (this.accumFbo) gl.deleteFramebuffer(this.accumFbo);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const extF = gl.getExtension('EXT_color_buffer_float');
+    gl.texImage2D(gl.TEXTURE_2D, 0, extF ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, extF ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.accumTex = tex;
+    this.accumFbo = fbo;
   }
 
   _tryConsumeSync() {
@@ -124,8 +260,15 @@ export class ScopeGpuRenderer {
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.latestPixels);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       this.hasLatestPixels = true;
+
+      if (this.sgl) {
+        this.sgl.bindTexture(this.sgl.TEXTURE_2D, this.sampleTex);
+        this.sgl.texSubImage2D(this.sgl.TEXTURE_2D, 0, 0, 0, this.scopeW, this.scopeH, this.sgl.RGBA, this.sgl.UNSIGNED_BYTE, this.latestPixels);
+      }
+
       this._updateHistogramBins();
       this.draw2DScopes();
+      if (typeof this.onPixelsUpdated === 'function') this.onPixelsUpdated(this.latestPixels, this.scopeW, this.scopeH);
       return true;
     }
     return false;
@@ -149,22 +292,35 @@ export class ScopeGpuRenderer {
 
   setReferencePixels(rgba, w, h) {
     this.refPixels = rgba;
-    this.refW = w;
-    this.refH = h;
+    // Resample Reference into exact 160x100 texture for hardware GPU point-cloud overlay!
+    const resampled = new Uint8Array(this.scopeW * this.scopeH * 4);
+    for (let y = 0; y < this.scopeH; y++) {
+      // Flip Y so bottom=0 matches scope FBO
+      const sy = Math.min(h - 1, Math.floor(((this.scopeH - 1 - y) / this.scopeH) * h));
+      for (let x = 0; x < this.scopeW; x++) {
+        const sx = Math.min(w - 1, Math.floor((x / this.scopeW) * w));
+        const so = (sy * w + sx) * 4;
+        const dst = (y * this.scopeW + x) * 4;
+        resampled[dst] = rgba[so];
+        resampled[dst + 1] = rgba[so + 1];
+        resampled[dst + 2] = rgba[so + 2];
+        resampled[dst + 3] = 255;
+      }
+    }
+    this.refDownsampled = resampled;
+    if (this.sgl) {
+      this.sgl.bindTexture(this.sgl.TEXTURE_2D, this.refSampleTex);
+      this.sgl.texSubImage2D(this.sgl.TEXTURE_2D, 0, 0, 0, this.scopeW, this.scopeH, this.sgl.RGBA, this.sgl.UNSIGNED_BYTE, resampled);
+    }
     if (this.hasLatestPixels) this.draw2DScopes();
   }
 
   clearReference() {
     this.refPixels = null;
-    this.refW = 0;
-    this.refH = 0;
+    this.refDownsampled = null;
     if (this.hasLatestPixels) this.draw2DScopes();
   }
 
-  /**
-   * Schedules a completely non-blocking GPU -> PBO transfer and polls its fence via rAF.
-   * ZERO synchronous gl.readPixels stalls, AND guaranteed live scope render on initial frame!
-   */
   tickFromScopeFbo(scopeFbo) {
     const gl = this.mainGl;
     if (!this._tryConsumeSync()) {
@@ -173,7 +329,7 @@ export class ScopeGpuRenderer {
     }
 
     const now = performance.now();
-    if (now - this.lastDrawMs < 32 && this.hasLatestPixels) return;
+    if (now - this.lastDrawMs < 24 && this.hasLatestPixels) return;
     this.lastDrawMs = now;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, scopeFbo.fbo);
@@ -186,10 +342,6 @@ export class ScopeGpuRenderer {
     this._scheduleSyncPoll();
   }
 
-  /**
-   * Zero-readback cursor Densitometer sample from latest async PBO frame.
-   * uv: [0..1] where y=0 is bottom, y=1 is top.
-   */
   samplePixelAtUv(u, v) {
     if (!this.hasLatestPixels) return null;
     const x = Math.min(this.scopeW - 1, Math.max(0, Math.floor(u * this.scopeW)));
@@ -209,20 +361,27 @@ export class ScopeGpuRenderer {
       this.histR[r]++;
       this.histG[g]++;
       this.histB[b]++;
-      const l = Math.min(255, Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b));
-      this.histL[l]++;
+      this.histL[Math.min(255, Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b))]++;
     }
   }
 
   draw2DScopes() {
-    const ctx = this.ctx2d;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    ctx.clearRect(0, 0, w, h);
+    this.ctx2d.clearRect(0, 0, w, h);
+
+    // Modes rendered via True WebGL2 48,000-Vertex Hardware Point-Cloud Scattering!
+    if (this.sgl && (this.mode === 'parade' || this.mode === 'vector' || this.mode === 'waveform')) {
+      this.overlay2d.style.display = 'none';
+      this._renderHardwarePointCloud();
+      return;
+    }
+
+    // Vector spline modes (Histogram & H&D Curve) rendered crisply on overlay2d
+    this.overlay2d.style.display = 'block';
+    const ctx = this.ctx2d;
     ctx.fillStyle = '#0d0e11';
     ctx.fillRect(0, 0, w, h);
-
-    // Subtle calibration grid lines
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.lineWidth = 1;
     for (let i = 1; i < 4; i++) {
@@ -231,9 +390,79 @@ export class ScopeGpuRenderer {
     }
 
     if (this.mode === 'histogram') this._drawHistogram(ctx, w, h);
-    else if (this.mode === 'parade') this._drawParade(ctx, w, h);
-    else if (this.mode === 'vector') this._drawVectorscope(ctx, w, h);
     else if (this.mode === 'hd') this._drawHDCurve(ctx, w, h);
+  }
+
+  _renderHardwarePointCloud() {
+    const gl = this.sgl;
+    const w = this.canvas.width, h = this.canvas.height;
+    const count = this.scopeW * this.scopeH;
+    const modeInt = this.mode === 'parade' ? 0 : (this.mode === 'vector' ? 1 : 2);
+
+    // Pass 1: Accumulate additive float energy into RGBA16F FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.accumFbo);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.progCloud);
+    gl.bindVertexArray(this.vao);
+    gl.uniform2i(gl.getUniformLocation(this.progCloud, 'u_grid'), this.scopeW, this.scopeH);
+    gl.uniform1i(gl.getUniformLocation(this.progCloud, 'u_mode'), modeInt);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(gl.getUniformLocation(this.progCloud, 'u_tex'), 0);
+
+    const locCh = gl.getUniformLocation(this.progCloud, 'u_passCh');
+    const locTint = gl.getUniformLocation(this.progCloud, 'u_tint');
+    const locEnergy = gl.getUniformLocation(this.progCloud, 'u_energy');
+
+    // Optional Gold Reference Point-Cloud Overlay
+    if (this.showRefOverlay && this.refDownsampled) {
+      gl.bindTexture(gl.TEXTURE_2D, this.refSampleTex);
+      gl.uniform1f(locEnergy, 0.022);
+      if (modeInt === 1) {
+        gl.uniform1i(locCh, 3);
+        gl.uniform3f(locTint, 1.0, 0.75, 0.15);
+        gl.drawArrays(gl.POINTS, 0, count);
+      } else {
+        for (let c = 0; c < 3; c++) {
+          gl.uniform1i(locCh, c);
+          gl.uniform3f(locTint, 0.98, 0.74, 0.16);
+          gl.drawArrays(gl.POINTS, 0, count);
+        }
+      }
+    }
+
+    // Active Graded Frame Point-Cloud (48,000 points for Parade/Waveform; 16,000 for Vectorscope)
+    gl.bindTexture(gl.TEXTURE_2D, this.sampleTex);
+    if (modeInt === 1) {
+      gl.uniform1f(locEnergy, 0.045);
+      gl.uniform1i(locCh, 0);
+      gl.uniform3f(locTint, 1.0, 1.0, 1.0);
+      gl.drawArrays(gl.POINTS, 0, count);
+    } else {
+      gl.uniform1f(locEnergy, modeInt === 0 ? 0.055 : 0.032);
+      const colors = [[0.96, 0.28, 0.24], [0.24, 0.92, 0.44], [0.28, 0.58, 1.0]];
+      for (let c = 0; c < 3; c++) {
+        gl.uniform1i(locCh, c);
+        gl.uniform3fv(locTint, colors[c]);
+        gl.drawArrays(gl.POINTS, 0, count);
+      }
+    }
+
+    gl.disable(gl.BLEND);
+
+    // Pass 2: Log-Phosphor Tone-Map + Graticules to screen
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(this.progDisp);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.accumTex);
+    gl.uniform1i(gl.getUniformLocation(this.progDisp, 'u_accumTex'), 0);
+    gl.uniform1i(gl.getUniformLocation(this.progDisp, 'u_mode'), modeInt);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   _drawHistogram(ctx, w, h) {
@@ -267,122 +496,12 @@ export class ScopeGpuRenderer {
     drawCurve(this.histL, 'rgba(255,255,255,0.08)', 'rgba(229,231,235,0.55)');
   }
 
-  _drawParade(ctx, w, h) {
-    const px = this.latestPixels;
-    const colW = w / 3;
-    const drawStrip = (data, dw, dh, colors, alpha) => {
-      for (let c = 0; c < 3; c++) {
-        ctx.fillStyle = colors[c];
-        ctx.globalAlpha = alpha;
-        const xOff = c * colW;
-        for (let y = 0; y < dh; y += 2) {
-          for (let x = 0; x < dw; x += 2) {
-            const val = data[(y * dw + x) * 4 + c] / 255;
-            const pxX = xOff + (x / dw) * (colW - 2) + 1;
-            const pxY = h - 3 - val * (h - 6);
-            ctx.fillRect(pxX, pxY, 1.3, 1.3);
-          }
-        }
-      }
-    };
-    drawStrip(px, this.scopeW, this.scopeH, ['#f87171', '#4ade80', '#60a5fa'], 0.36);
-
-    // Optional Reference Parade overlay in crisp gold-white trace
-    if (this.showRefOverlay && this.refPixels && this.refW > 0) {
-      const stepX = Math.max(1, Math.floor(this.refW / 48));
-      const stepY = Math.max(1, Math.floor(this.refH / 32));
-      ctx.fillStyle = '#fbbf24';
-      ctx.globalAlpha = 0.25;
-      for (let c = 0; c < 3; c++) {
-        const xOff = c * colW;
-        for (let y = 0; y < this.refH; y += stepY) {
-          for (let x = 0; x < this.refW; x += stepX) {
-            const val = this.refPixels[(y * this.refW + x) * 4 + c] / 255;
-            ctx.fillRect(xOff + (x / this.refW) * (colW - 2) + 1, h - 3 - val * (h - 6), 1.3, 1.3);
-          }
-        }
-      }
-    }
-    ctx.globalAlpha = 1.0;
-
-    // Column dividers
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.beginPath();
-    ctx.moveTo(colW, 0); ctx.lineTo(colW, h);
-    ctx.moveTo(colW * 2, 0); ctx.lineTo(colW * 2, h);
-    ctx.stroke();
-  }
-
-  _drawVectorscope(ctx, w, h) {
-    const cx = w * 0.5, cy = h * 0.5;
-    const rad = Math.min(w, h) * 0.44;
-
-    // Graticule rings
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-    ctx.lineWidth = 1;
-    for (const f of [0.33, 0.66, 1.0]) {
-      ctx.beginPath(); ctx.arc(cx, cy, rad * f, 0, Math.PI * 2); ctx.stroke();
-    }
-    // Crosshairs
-    ctx.beginPath();
-    ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy);
-    ctx.moveTo(cx, cy - rad); ctx.lineTo(cx, cy + rad);
-    ctx.stroke();
-
-    // Skin-Tone I-Line (~46 deg in OKLab a/b plane)
-    const skinRad = 46 * Math.PI / 180;
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(skinRad) * rad, cy - Math.sin(skinRad) * rad);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const plotCloud = (data, dw, dh, step, overrideColor, alpha) => {
-      ctx.globalAlpha = alpha;
-      for (let y = 0; y < dh; y += step) {
-        for (let x = 0; x < dw; x += step) {
-          const i = (y * dw + x) * 4;
-          const r8 = data[i], g8 = data[i + 1], b8 = data[i + 2];
-          // Fast linear approx for scope plotting
-          const rl = (r8 / 255) ** 2.2, gl = (g8 / 255) ** 2.2, bl = (b8 / 255) ** 2.2;
-          const l = Math.cbrt(0.4122 * rl + 0.5363 * gl + 0.0514 * bl);
-          const m = Math.cbrt(0.2119 * rl + 0.6807 * gl + 0.1074 * bl);
-          const s = Math.cbrt(0.0883 * rl + 0.2817 * gl + 0.6300 * bl);
-          const a = 1.9780 * l - 2.4286 * m + 0.4506 * s;
-          const b = 0.0259 * l + 0.7828 * m - 0.8087 * s;
-          const px = cx + (a / 0.28) * rad;
-          const py = cy - (b / 0.28) * rad;
-          ctx.fillStyle = overrideColor || `rgb(${Math.max(45, r8)},${Math.max(45, g8)},${Math.max(45, b8)})`;
-          ctx.fillRect(px, py, 1.5, 1.5);
-        }
-      }
-      ctx.globalAlpha = 1.0;
-    };
-
-    if (this.showRefOverlay && this.refPixels && this.refW > 0) {
-      const step = Math.max(1, Math.floor(Math.sqrt((this.refW * this.refH) / 1400)));
-      plotCloud(this.refPixels, this.refW, this.refH, step, '#fbbf24', 0.30);
-    }
-    plotCloud(this.latestPixels, this.scopeW, this.scopeH, 2, null, 0.55);
-
-    // Legend when Reference overlay active
-    if (this.showRefOverlay && this.refPixels) {
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '9px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText('REF OVERLAY', 6, 12);
-    }
-  }
-
   _drawHDCurve(ctx, w, h) {
-    // Diagonal reference line
     ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(8, h - 8); ctx.lineTo(w - 8, 8); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Sample live 32-step neutral greyscale response curve from GPU if available
     const ramp = this.mainEngine.latestNeutralRamp;
     if (!ramp) return;
     const drawCh = (ch, color) => {
@@ -401,5 +520,3 @@ export class ScopeGpuRenderer {
     drawCh(2, '#60a5fa');
   }
 }
-
-export { VS_SCOPE_SCATTER, FS_SCOPE_SCATTER };

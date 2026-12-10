@@ -1,10 +1,15 @@
 /**
- * AnalogLab Multi-Format Image Loader
+ * AnalogLab Multi-Format Pro Image Loader (v3.0)
  * Supports:
  *  - True 16-bit Big-Endian PNG binary decoder (preserves 65,536 tonal levels into RGBA16F!)
- *  - Standard JPEG, PNG 8-bit, WebP, AVIF, GIF via native browser decode
- *  - Graceful iPhone HEIC/HEIF handling (Safari native decode + clear error guidance)
+ *  - True 16-bit & 8-bit TIFF (.tif/.tiff) & Linear DNG decoder (Uncompressed / Deflate / PackBits)
+ *  - Camera RAW embedded preview extractor (.DNG, .RAF, .ARW, .NEF, .CR2, .ORF, .RW2)
+ *  - EXIF Camera/Lens/Exposure/Date metadata extraction
+ *  - Standard JPEG, PNG 8-bit, WebP, AVIF, and native/WebCodecs HEIC/HEIF
  */
+
+import { parseExifFromBuffer } from './metadataExif.js';
+import { isCameraRawFilename, isTiffanyFilename, decodeTiffOrRawBuffer, tryDecodeHeicToCanvas } from './rawHeicLoader.js';
 
 async function inflateZlib(compressedBytes) {
   if (typeof DecompressionStream === 'undefined') {
@@ -38,17 +43,16 @@ function paethPredictor(a, b, c) {
 }
 
 /**
- * Inspects a binary ArrayBuffer: if it is a 16-bit PNG (RGB or RGBA, non-interlaced),
+ * Inspects a binary ArrayBuffer: if it is a 16-bit PNG (RGB, RGBA, or Gray, non-interlaced),
  * decodes all 16-bit channels into Float32Array [0..1] without 8-bit canvas quantization!
  */
-export async function tryDecodePng16Bit(arrayBuffer) {
+export async function tryDecodePng16Bit(arrayBuffer, opts = {}) {
   const bytes = new Uint8Array(arrayBuffer);
   if (bytes.length < 33) return null;
-  // Verify PNG signature
   const sig = [137, 80, 78, 71, 13, 10, 26, 10];
   for (let i = 0; i < 8; i++) if (bytes[i] !== sig[i]) return null;
 
-  const dv = new DataView(arrayBuffer);
+  const dv = new DataView(arrayBuffer, bytes.byteOffset, bytes.byteLength);
   let offset = 8;
   let width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0;
   const idatChunks = [];
@@ -63,7 +67,6 @@ export async function tryDecodePng16Bit(arrayBuffer) {
       bitDepth = bytes[dataStart + 8];
       colorType = bytes[dataStart + 9];
       interlace = bytes[dataStart + 12];
-      // Only intercept 16-bit non-interlaced RGB(2), RGBA(6), or Gray(0)
       if (bitDepth !== 16 || interlace !== 0 || (colorType !== 2 && colorType !== 6 && colorType !== 0)) {
         return null;
       }
@@ -129,14 +132,13 @@ export async function tryDecodePng16Bit(arrayBuffer) {
     }
   }
 
-  // Also create an 8-bit preview thumbnail canvas when running in a browser DOM
   let thumbUrl = '';
   let sampleRgba = null;
   let sampleW = width;
   let sampleH = height;
-  if (typeof document !== 'undefined') {
+  if (!opts.skipPreview && typeof document !== 'undefined') {
     const thumbCanvas = document.createElement('canvas');
-    const scale = Math.min(1, 320 / Math.max(width, height));
+    const scale = Math.min(1, 256 / Math.max(width, height));
     thumbCanvas.width = Math.max(1, Math.round(width * scale));
     thumbCanvas.height = Math.max(1, Math.round(height * scale));
     const tctx = thumbCanvas.getContext('2d');
@@ -162,6 +164,7 @@ export async function tryDecodePng16Bit(arrayBuffer) {
 
   return {
     is16Bit: true,
+    isLinear: false,
     floatRgba,
     width,
     height,
@@ -172,9 +175,6 @@ export async function tryDecodePng16Bit(arrayBuffer) {
   };
 }
 
-/**
- * Extracts downsampled RGBA Uint8ClampedArray (<= 256px) for instant OKLab Ref Matching & scopes.
- */
 export function extractSampleRgba(imgEl, maxDim = 256) {
   const w0 = imgEl.naturalWidth || imgEl.width;
   const h0 = imgEl.naturalHeight || imgEl.height;
@@ -194,40 +194,21 @@ export function extractSampleRgba(imgEl, maxDim = 256) {
   };
 }
 
-export async function loadImageFile(file) {
-  const name = file.name || 'Untitled';
-  const lower = name.toLowerCase();
-
-  // 1. Intercept 16-bit PNG before 8-bit browser canvas quantization
-  if (lower.endsWith('.png') || file.type === 'image/png') {
-    const buf = await file.arrayBuffer();
-    try {
-      const png16 = await tryDecodePng16Bit(buf);
-      if (png16) {
-        return { name, ...png16 };
-      }
-    } catch (_) {
-      // Fallback to standard browser decode below
-    }
-  }
-
-  // 2. Standard browser decode (JPEG, 8-bit PNG, WebP, AVIF, and native HEIC on Safari/macOS)
-  const objUrl = URL.createObjectURL(file);
+async function decodeBlobViaBrowserImage(blobOrFile, labelName, exif = null) {
+  const objUrl = URL.createObjectURL(blobOrFile);
   try {
     const img = await new Promise((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error(
-        lower.endsWith('.heic') || lower.endsWith('.heif')
-          ? `HEIC decode is not supported natively in this browser. Open in Safari or convert to 16-bit PNG/JPEG first.`
-          : `Unable to decode image file "${name}".`
-      ));
+      el.onerror = () => reject(new Error(`Unable to decode image file "${labelName}".`));
       el.src = objUrl;
     });
     const sampled = extractSampleRgba(img, 256);
     return {
-      name,
+      name: labelName,
+      exif,
       is16Bit: false,
+      isLinear: false,
       element: img,
       width: img.naturalWidth,
       height: img.naturalHeight,
@@ -239,4 +220,56 @@ export async function loadImageFile(file) {
   } finally {
     URL.revokeObjectURL(objUrl);
   }
+}
+
+export async function loadImageFile(file) {
+  const name = file.name || 'Untitled';
+  const lower = name.toLowerCase();
+  const buf = await file.arrayBuffer();
+  const exif = parseExifFromBuffer(buf);
+
+  // 1. Intercept True 16-bit PNG before 8-bit browser canvas quantization
+  if (lower.endsWith('.png') || file.type === 'image/png') {
+    try {
+      const png16 = await tryDecodePng16Bit(buf);
+      if (png16) return { name, exif, ...png16 };
+    } catch (_) {}
+  }
+
+  // 2. Intercept 16-bit/8-bit TIFF & Camera RAW (.DNG, .RAF, .ARW, .NEF, .CR2, .ORF, .RW2)
+  if (isTiffanyFilename(lower) || isCameraRawFilename(lower)) {
+    try {
+      const rawRes = await decodeTiffOrRawBuffer(buf, name);
+      if (rawRes?.kind === 'float_raster') {
+        return { name, exif, ...rawRes };
+      }
+      if (rawRes?.kind === 'jpeg_blob') {
+        return await decodeBlobViaBrowserImage(rawRes.blob, name, exif);
+      }
+    } catch (_) {}
+  }
+
+  // 3. HEIC / HEIF WebCodecs or native browser path
+  if (lower.endsWith('.heic') || lower.endsWith('.heif')) {
+    const heicCanvas = await tryDecodeHeicToCanvas(file);
+    if (heicCanvas) {
+      const sampled = extractSampleRgba(heicCanvas, 256);
+      return {
+        name,
+        exif,
+        is16Bit: false,
+        isLinear: false,
+        element: heicCanvas,
+        width: heicCanvas.width,
+        height: heicCanvas.height,
+        thumbUrl: sampled.thumbUrl,
+        sampleRgba: sampled.rgba,
+        sampleW: sampled.width,
+        sampleH: sampled.height
+      };
+    }
+  }
+
+  // 4. Standard browser decode (JPEG, 8-bit PNG, WebP, AVIF, Safari HEIC/TIFF)
+  return decodeBlobViaBrowserImage(file, name, exif);
 }

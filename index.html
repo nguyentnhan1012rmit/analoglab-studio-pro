@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AnalogLab Studio Pro — Linear Photochemical Film &amp; X-Processor 6 Mastering Suite</title>
+  <title>AnalogLab Studio Pro 3.0 — 16-Bit Linear Photochemical Film &amp; Reference Mastering Suite</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./src/styles/darkroom.css" />
 </head>
@@ -13,13 +13,14 @@
     <div class="topbar-group">
       <div class="brand">
         <span class="brand-name">ANALOGLAB</span>
-        <span class="brand-ver">STUDIO PRO 2.0</span>
+        <span class="brand-ver">STUDIO PRO 3.0</span>
       </div>
-      <button type="button" id="btnImportPhoto" title="Import Photographs (JPEG, 8/16-bit PNG, WebP, HEIC)">
+      <button type="button" id="btnImportPhoto" title="Import Photographs (JPEG, 16-bit PNG, 16-bit TIFF, DNG/RAF/ARW/NEF/CR2, WebP, HEIC)">
         <svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
         <span>Import</span>
       </button>
-      <span class="tech-pill" id="pipelineBadge">16F · LINEAR · sampler3D</span>
+      <span class="tech-pill" id="pipelineBadge">16F · LINEAR · 16-BIT sampler3D</span>
+      <span class="exif-pill" id="exifBadge"></span>
     </div>
 
     <div class="topbar-group">
@@ -28,6 +29,8 @@
         <button type="button" class="seg-btn" data-view="split" id="btnViewSplit" title="Split-Wipe Before / After [Y]">Split</button>
         <button type="button" class="seg-btn" data-view="compare3" id="btnViewCompare3" title="3-Pane Before / After / Reference [R]">3-Pane Ref</button>
       </div>
+      <button type="button" id="btnSnapCapture" title="Freeze Current Grade into Snapshot A">Snap A</button>
+      <button type="button" id="btnSnapCompare" title="Split-Wipe Snapshot A (Left) vs Live Grade (Right)" disabled>A/B Wipe</button>
       <button type="button" id="btnCmdK" title="Command Palette (Cmd/Ctrl + K)">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <span>Cmd+K</span>
@@ -47,9 +50,14 @@
       </button>
       <select class="export-select" id="exportFormatSelect" aria-label="Export Format">
         <option value="png16">16-bit PNG (Master)</option>
+        <option value="tiff16">16-bit TIFF (Uncompressed)</option>
         <option value="jpeg">JPEG 95% (sRGB)</option>
         <option value="png8">8-bit PNG (Lossless)</option>
         <option value="cube33">1:1 .CUBE 3D LUT (33^3)</option>
+        <option value="cube65">1:1 .CUBE Master (65^3)</option>
+        <option value="hald8">HaldCLUT Level 8 (64^3)</option>
+        <option value="xmp">Lightroom Preset (.XMP)</option>
+        <option value="diptych">35mm Half-Frame Diptych</option>
         <option value="contact">35mm Contact Sheet</option>
         <option value="zip">Batch Roll (.ZIP)</option>
       </select>
@@ -62,7 +70,7 @@
 
   <!-- MAIN 3-COLUMN INDUSTRIAL DARKROOM WORKSPACE -->
   <main class="workspace" id="workspaceRoot">
-    <!-- LEFT DOCK: ANALOG STOCKS, FUJIFILM X-T6, REF MATCH & PRESETS -->
+    <!-- LEFT DOCK: 51 16-BIT ANALOG STOCKS, LAB CHEMISTRY, FUJI X-T6, REF MATCH v3 & PRESETS -->
     <aside class="dock dock-left" id="leftDock">
       <nav class="dock-tabs" role="tablist">
         <button type="button" class="dock-tab active" data-ltab="analog">Analog</button>
@@ -78,7 +86,7 @@
             <span id="activeStockTitle">Pure Original Identity</span>
             <span class="stock-badge" id="activeStockBadge">BYPASS</span>
           </div>
-          <div class="active-banner-sub" id="activeStockSub">LINEAR RGB · 33^3 TETRAHEDRAL LUT READY</div>
+          <div class="active-banner-sub" id="activeStockSub">LINEAR RGB · 16-BIT 33^3 TETRAHEDRAL READY</div>
           <div class="ctrl-row" style="margin-top:4px;">
             <div class="ctrl-top">
               <span class="ctrl-lbl">Film Emulsion Strength</span>
@@ -88,11 +96,44 @@
           </div>
         </div>
 
-        <!-- TAB 1: ANALOG FILM STOCKS (37 CALIBRATED OPEN-SOURCE 3D LUTs) -->
+        <!-- TAB 1: 51 CALIBRATED 16-BIT ANALOG STOCKS & LAB CHEMISTRY -->
         <section class="tab-pane active" id="pane-analog">
-          <input type="search" class="search-input" id="stockSearchInput" placeholder="Filter 37 stocks (Portra, Velvia, 800T, HP5...)" />
+          <div class="module">
+            <div class="module-head" data-collapse>
+              <span class="module-title">Lab Scanner, Paper &amp; Push/Pull</span>
+            </div>
+            <div class="module-body">
+              <div class="toggle-row">
+                <span>Calibration</span>
+                <div class="seg-group" id="segCalibMode">
+                  <button type="button" class="seg-btn active" data-calib="neutral" title="Strict Neutral Grey Axis (R=G=B)">Neutral</button>
+                  <button type="button" class="seg-btn" data-calib="authentic" title="Authentic Paper D-min Ivory &amp; Scanner Toe">Authentic Lab</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Scanner / Paper</span>
+                <select class="export-select" id="scannerProfileSelect">
+                  <option value="bypass">Direct Linear (Bypass)</option>
+                  <option value="frontier">Frontier SP-3000 · Crystal</option>
+                  <option value="noritsu">Noritsu HS-1800 · Endura</option>
+                  <option value="flextight">Hasselblad Flextight X5</option>
+                  <option value="kodak2383">ARRISCAN · Kodak 2383</option>
+                  <option value="ilford_mg">Enlarger · Ilford MG Fiber</option>
+                </select>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top">
+                  <span class="ctrl-lbl">Push / Pull Development</span>
+                  <span class="ctrl-val" id="val_pushPullEv">0.00 EV</span>
+                </div>
+                <input type="range" id="rng_pushPullEv" min="-2" max="3" step="0.25" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <input type="search" class="search-input" id="stockSearchInput" placeholder="Filter 51 calibrated 16-bit stocks (Portra, Vision3, Velvia, HP5...)" />
           <div class="cat-pills" id="stockCatPills">
-            <button type="button" class="cat-pill active" data-cat="all">All (37)</button>
+            <button type="button" class="cat-pill active" data-cat="all">All (51)</button>
             <button type="button" class="cat-pill" data-cat="kodak">Kodak</button>
             <button type="button" class="cat-pill" data-cat="fuji">Fuji</button>
             <button type="button" class="cat-pill" data-cat="cine">ECN-2</button>
@@ -100,14 +141,20 @@
             <button type="button" class="cat-pill" data-cat="instant">Instant</button>
             <button type="button" class="cat-pill" data-cat="bw">B&amp;W</button>
           </div>
-          <label class="toggle-row">
-            <span>Auto-Pair Stock Grain &amp; Halation</span>
-            <input type="checkbox" id="chkAutoPairPhysics" checked />
-          </label>
+          <div class="sub-grid-2">
+            <label class="toggle-row" title="Auto-pair stock grain, halation &amp; recommended lab scanner">
+              <span>Auto-Pair Physics</span>
+              <input type="checkbox" id="chkAutoPairPhysics" checked />
+            </label>
+            <label class="toggle-row" title="Render live 46x30 GPU thumbnails on active photo">
+              <span>Live Previews</span>
+              <input type="checkbox" id="chkLiveStockThumbs" />
+            </label>
+          </div>
           <div class="stock-list" id="analogStockList"></div>
         </section>
 
-        <!-- TAB 2: FUJIFILM X-PROCESSOR 6 & FORTE CHROME RECIPES -->
+        <!-- TAB 2: FUJIFILM X-PROCESSOR 6 & 2D WB SHIFT MATRIX -->
         <section class="tab-pane" id="pane-fuji">
           <div class="module">
             <div class="module-head" data-collapse>
@@ -129,7 +176,7 @@
 
           <div class="module">
             <div class="module-head" data-collapse>
-              <span class="module-title">X-Processor 6 Engine Controls</span>
+              <span class="module-title">X-Processor 6 &amp; 2D WB Shift Matrix</span>
             </div>
             <div class="module-body">
               <div class="toggle-row">
@@ -156,6 +203,9 @@
                   <button type="button" class="seg-btn" data-val="400">DR400</button>
                 </div>
               </div>
+
+              <canvas id="fujiWbPadCanvas" width="144" height="144" title="Drag to shift Fujifilm 2D White Balance (-9..+9 R/B). Double-click to reset."></canvas>
+
               <div class="sub-grid-2">
                 <div class="ctrl-row">
                   <div class="ctrl-top"><span class="ctrl-lbl">WB Shift R</span><span class="ctrl-val" id="val_fujiWbShiftR">0</span></div>
@@ -182,12 +232,12 @@
           </div>
         </section>
 
-        <!-- TAB 3: OKLAB OPTIMAL TRANSPORT REFERENCE MATCH ("REF MATCH") -->
+        <!-- TAB 3: NEXT-GEN POST-LUT OKLAB REFERENCE MATCH v3 -->
         <section class="tab-pane" id="pane-ref">
-          <div class="ref-dropzone" id="refDropzone" title="Click or drop a Reference Photograph for OKLab Optimal Transport Transfer">
+          <div class="ref-dropzone" id="refDropzone" title="Click or drop a Reference Photograph for Post-LUT OKLab Optimal Transport Transfer">
             <img id="refThumbPreview" class="ref-thumb-preview" alt="Reference preview" />
             <span id="refDropLabel" style="font-size:11px; color:var(--text-dim);">Drop or click to load Reference Photo</span>
-            <span style="font-size:10px; color:var(--text-muted);">OKLab 3x3 MK + 24-Dir SWD · Non-destructive</span>
+            <span style="font-size:10px; color:var(--text-muted);">Post-LUT OKLab 3x3 MK + 24-Dir SWD · Non-clobbering</span>
           </div>
 
           <div class="sub-grid-2">
@@ -197,7 +247,7 @@
 
           <div class="module">
             <div class="module-head" data-collapse>
-              <span class="module-title">OKLab Transfer Controls</span>
+              <span class="module-title">OKLab Optimal Transport Controls</span>
             </div>
             <div class="module-body">
               <label class="toggle-row">
@@ -222,12 +272,27 @@
                 <span>Protect Skin Tones (Hue Guard)</span>
                 <input type="checkbox" id="chkRefProtectSkin" checked />
               </label>
+              <div class="sub-grid-2">
+                <button type="button" id="btnSolveRefSliders" title="Convert Reference LUT into editable WB, Tone, Wheels &amp; OKLCh sliders">Extract to Sliders</button>
+                <button type="button" id="btnExportRefXmp" title="Export active grade as Adobe Lightroom / Camera Raw .XMP">Export .XMP</button>
+              </div>
             </div>
           </div>
 
           <div class="module">
             <div class="module-head" data-collapse>
-              <span class="module-title">Dominant Palette (K=6) &amp; Live CIEDE2000</span>
+              <span class="module-title">Auto-Recommended Base Film Stocks</span>
+            </div>
+            <div class="module-body">
+              <div class="stock-list" id="refRecommendList">
+                <span style="font-size:10.5px; color:var(--text-muted);">Load a Reference Photo to rank the 3 closest film emulsions.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="module">
+            <div class="module-head" data-collapse>
+              <span class="module-title">Dominant Palette (K=6) &amp; Post-GPU CIEDE2000</span>
             </div>
             <div class="module-body">
               <div class="palette-strip" id="refPaletteStrip"></div>
@@ -277,8 +342,9 @@
     <section class="center-col">
       <div class="viewport-wrap" id="viewportWrap">
         <canvas id="glCanvas"></canvas>
+        <canvas id="maskOverlayCanvas"></canvas>
         <div class="pane-labels" id="paneLabels">
-          <span class="pane-badge">BEFORE (ORIGINAL)</span>
+          <span class="pane-badge" id="paneBadgeLeft">BEFORE (ORIGINAL)</span>
           <span class="pane-badge">AFTER (GRADED)</span>
           <span class="pane-badge" id="paneBadgeRef">REFERENCE</span>
         </div>
@@ -288,7 +354,10 @@
       <div class="viewport-toolbar">
         <div class="topbar-group">
           <button type="button" id="btnPeekOriginal" title="Hold [\] to compare Original">Bypass [\]</button>
+          <button type="button" id="btnFalseColor" title="Toggle Ansel Adams Zone / IRE False Color Map [F]">Zones [F]</button>
           <button type="button" id="btnZebra" title="Toggle Clipping Zebra [J]">Zebra [J]</button>
+          <button type="button" id="btnWbPicker" title="White Balance Neutral Eyedropper [W]">WB [W]</button>
+          <button type="button" id="btnNegPicker" title="Sample DSLR Film Negative Orange Rebate Border [N]">Rebate [N]</button>
           <button type="button" id="btnZoomFit" title="Fit Viewport">Fit</button>
           <button type="button" id="btnZoom100" title="1:1 Optical Loupe [Z]">1:1</button>
           <select class="export-select" id="matteSelect" title="ISO 12646 Surround Matte">
@@ -296,6 +365,10 @@
             <option value="grey50">Matte: ISO L*50 Grey</option>
             <option value="obsidian">Matte: Obsidian</option>
             <option value="rag">Matte: Museum Rag</option>
+          </select>
+          <select class="export-select" id="colorSpaceSelect" title="Working / Display Gamut">
+            <option value="srgb">sRGB</option>
+            <option value="display-p3">Display-P3</option>
           </select>
         </div>
         <div class="telemetry-bar" id="telemetryReadout">Hover image for live Densitometer · Ready</div>
@@ -311,22 +384,25 @@
 
     <div class="splitter" id="splitterRight"></div>
 
-    <!-- RIGHT DOCK: 120HZ GPU SCOPES & GRADING MODULES -->
+    <!-- RIGHT DOCK: 48,000-PT HARDWARE GPU SCOPES & GRADING MODULES -->
     <aside class="dock dock-right" id="rightDock">
       <div class="scope-panel">
         <div class="scope-head">
           <div class="seg-group" id="scopeModeSeg">
-            <button type="button" class="seg-btn active" data-scope="histogram">Histogram</button>
+            <button type="button" class="seg-btn active" data-scope="histogram">Hist</button>
+            <button type="button" class="seg-btn" data-scope="waveform">Wave</button>
             <button type="button" class="seg-btn" data-scope="parade">Parade</button>
             <button type="button" class="seg-btn" data-scope="vector">Vector</button>
             <button type="button" class="seg-btn" data-scope="hd">H&amp;D</button>
           </div>
-          <label class="toggle-row" style="font-size:10px; gap:4px;" title="Overlay Reference Photo on Vectorscope & Parade">
+          <label class="toggle-row" style="font-size:10px; gap:4px;" title="Overlay Reference Photo on Vectorscope, Waveform &amp; Parade">
             <span>Ref</span>
             <input type="checkbox" id="chkScopeRefOverlay" checked />
           </label>
         </div>
-        <canvas id="scopeCanvas" width="310" height="112"></canvas>
+        <div style="position:relative;">
+          <canvas id="scopeCanvas" width="310" height="116"></canvas>
+        </div>
       </div>
 
       <div class="dock-scroll">
@@ -370,9 +446,15 @@
                 <input type="range" id="rng_blacks" min="-100" max="100" step="1" value="0" />
               </div>
             </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Highlight Reconstruction</span><span class="ctrl-val" id="val_hiReconstruct">0%</span></div>
-              <input type="range" id="rng_hiReconstruct" min="0" max="100" step="1" value="0" />
+            <div class="sub-grid-2">
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Hi Reconstruct</span><span class="ctrl-val" id="val_hiReconstruct">0%</span></div>
+                <input type="range" id="rng_hiReconstruct" min="0" max="100" step="1" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">DIR Clarity</span><span class="ctrl-val" id="val_dirClarity">0</span></div>
+                <input type="range" id="rng_dirClarity" min="-100" max="100" step="1" value="0" />
+              </div>
             </div>
             <div class="ctrl-row">
               <div class="ctrl-top"><span class="ctrl-lbl">Subtractive Color Density</span><span class="ctrl-val" id="val_colorDensity">100%</span></div>
@@ -395,14 +477,27 @@
           </div>
         </div>
 
-        <!-- MODULE 2: LINEAR HALATION, BLOOM, OPTICAL MTF & FILM GRAIN -->
+        <!-- MODULE 2: PHYSICAL FILM GATE OPTICS, HALATION, PRO-MIST & CELLULAR GRAIN -->
         <div class="module">
           <div class="module-head" data-collapse>
-            <span class="module-title">2. Halation, Optics &amp; 3-Layer Grain</span>
+            <span class="module-title">2. Physical Gate Optics, Halation &amp; Grain</span>
           </div>
           <div class="module-body">
+            <div class="toggle-row">
+              <span>Film Gate Format</span>
+              <select class="export-select" id="gateFormatSelect" title="Locks grain &amp; halation PSF to physical film millimeters across 1K preview &amp; 8K export">
+                <option value="full35">35mm Full (36x24 mm)</option>
+                <option value="half35">35mm Half-Frame (18x24 mm)</option>
+                <option value="cine8">Super 8 Cine (5.79x4.01 mm)</option>
+                <option value="xpan">XPan Panoramic (65x24 mm)</option>
+                <option value="mf645">120 Medium 645 (56x41.5 mm)</option>
+                <option value="mf67">120 Medium 6x7 (70x56 mm)</option>
+                <option value="lf45">4x5 Sheet (127x102 mm)</option>
+              </select>
+            </div>
+
             <label class="toggle-row">
-              <span>Linear Red-Layer Halation</span>
+              <span>Inverse-Power Red-Layer Halation</span>
               <input type="checkbox" id="chkHalEnabled" />
             </label>
             <div class="sub-grid-2">
@@ -428,9 +523,15 @@
               <span>Specular Optical Bloom (&gt; 0.72 Lin)</span>
               <input type="checkbox" id="chkBloomEnabled" />
             </label>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Bloom Amount</span><span class="ctrl-val" id="val_bloomAmp">0%</span></div>
-              <input type="range" id="rng_bloomAmp" min="0" max="100" step="1" value="0" />
+            <div class="sub-grid-2">
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Bloom Amount</span><span class="ctrl-val" id="val_bloomAmp">0%</span></div>
+                <input type="range" id="rng_bloomAmp" min="0" max="100" step="1" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Black Pro-Mist</span><span class="ctrl-val" id="val_proMist">0%</span></div>
+                <input type="range" id="rng_proMist" min="0" max="100" step="1" value="0" />
+              </div>
             </div>
 
             <div class="sub-grid-2">
@@ -445,7 +546,7 @@
             </div>
 
             <label class="toggle-row">
-              <span>Luminance-Mapped 3-Layer Grain</span>
+              <span>Cellular Halide 3-Layer Film Grain</span>
               <input type="checkbox" id="chkGrainEnabled" />
             </label>
             <div class="ctrl-row">
@@ -465,65 +566,102 @@
           </div>
         </div>
 
-        <!-- MODULE 3: 16-BIT SPLINE TONE CURVE -->
+        <!-- MODULE 3: LOCAL DARKROOM DODGE & BURN MASKS (4 REAL-TIME GPU) -->
         <div class="module collapsed">
           <div class="module-head" data-collapse>
-            <span class="module-title">3. Tone Curve (16-Bit Spline)</span>
+            <span class="module-title">3. Local Dodge &amp; Burn Masks (4 GPU)</span>
           </div>
           <div class="module-body">
-            <div class="toggle-row">
-              <div class="seg-group" id="curveChSeg">
-                <button type="button" class="seg-btn active" data-ch="master">RGB</button>
-                <button type="button" class="seg-btn" data-ch="r">R</button>
-                <button type="button" class="seg-btn" data-ch="g">G</button>
-                <button type="button" class="seg-btn" data-ch="b">B</button>
+            <div class="sub-grid-4">
+              <button type="button" id="btnAddMaskRadial">+ Radial</button>
+              <button type="button" id="btnAddMaskLinear">+ Grad</button>
+              <button type="button" id="btnAddMaskLuma">+ Luma</button>
+              <button type="button" id="btnAddMaskSkin">+ Skin</button>
+            </div>
+            <label class="toggle-row">
+              <span>Show Viewport Drag Guides</span>
+              <input type="checkbox" id="chkShowMaskGuides" checked />
+            </label>
+            <div class="stock-list" id="maskListContainer"></div>
+
+            <div id="maskEditorBody" style="display:none; flex-direction:column; gap:7px; border-top:1px solid var(--border); padding-top:7px;">
+              <div class="sub-grid-2">
+                <label class="toggle-row">
+                  <span>Invert Mask</span>
+                  <input type="checkbox" id="chkMaskInvert" />
+                </label>
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Feather</span><span class="ctrl-val" id="val_mask_feather">45%</span></div>
+                  <input type="range" id="rng_maskFeather" min="0.05" max="1" step="0.01" value="0.45" />
+                </div>
               </div>
-              <button type="button" id="btnResetCurve">Reset Curve</button>
+              <div class="sub-grid-2" id="maskLumaRangeBox" style="display:none;">
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Luma Center</span><span class="ctrl-val" id="val_mask_rangeCenter">0.65</span></div>
+                  <input type="range" id="rng_maskRangeCenter" min="0" max="1" step="0.02" value="0.65" />
+                </div>
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Luma Width</span><span class="ctrl-val" id="val_mask_rangeWidth">0.25</span></div>
+                  <input type="range" id="rng_maskRangeWidth" min="0.05" max="0.6" step="0.02" value="0.25" />
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Local Exposure</span><span class="ctrl-val" id="val_mask_exposure">0.00 EV</span></div>
+                <input type="range" id="rng_maskExposure" min="-2.5" max="2.5" step="0.05" value="0" />
+              </div>
+              <div class="sub-grid-2">
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Local Temp</span><span class="ctrl-val" id="val_mask_temp">0</span></div>
+                  <input type="range" id="rng_maskTemp" min="-100" max="100" step="1" value="0" />
+                </div>
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Local Tint</span><span class="ctrl-val" id="val_mask_tint">0</span></div>
+                  <input type="range" id="rng_maskTint" min="-100" max="100" step="1" value="0" />
+                </div>
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Local Contrast</span><span class="ctrl-val" id="val_mask_contrast">0</span></div>
+                  <input type="range" id="rng_maskContrast" min="-100" max="100" step="1" value="0" />
+                </div>
+                <div class="ctrl-row">
+                  <div class="ctrl-top"><span class="ctrl-lbl">Local Saturation</span><span class="ctrl-val" id="val_mask_saturation">0</span></div>
+                  <input type="range" id="rng_maskSaturation" min="-100" max="100" step="1" value="0" />
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Highlight Roll-Off</span><span class="ctrl-val" id="val_mask_softness">0%</span></div>
+                <input type="range" id="rng_maskSoftness" min="0" max="100" step="1" value="0" />
+              </div>
             </div>
-            <canvas id="curveCanvas" width="296" height="164"></canvas>
-            <span style="font-size:10px; color:var(--text-muted);">Click to add node · Drag to sculpt · Double-click node to remove</span>
           </div>
         </div>
 
-        <!-- MODULE 4: 8-BAND OKLCH COLOR MIXER -->
+        <!-- MODULE 4: 2D 3-WAY COLOR WHEELS & LAB Y/M/C/D PRINTER KEYS -->
         <div class="module collapsed">
           <div class="module-head" data-collapse>
-            <span class="module-title">4. OKLCh Color Mixer (8-Band)</span>
-          </div>
-          <div class="module-body">
-            <div class="cat-pills" id="hslBandPills">
-              <button type="button" class="cat-pill active" data-band="0">Red</button>
-              <button type="button" class="cat-pill" data-band="1">Orange</button>
-              <button type="button" class="cat-pill" data-band="2">Yellow</button>
-              <button type="button" class="cat-pill" data-band="3">Green</button>
-              <button type="button" class="cat-pill" data-band="4">Aqua</button>
-              <button type="button" class="cat-pill" data-band="5">Blue</button>
-              <button type="button" class="cat-pill" data-band="6">Purple</button>
-              <button type="button" class="cat-pill" data-band="7">Magenta</button>
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Hue Shift</span><span class="ctrl-val" id="val_hslHue">0</span></div>
-              <input type="range" id="rng_hslHue" min="-100" max="100" step="1" value="0" />
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Saturation</span><span class="ctrl-val" id="val_hslSat">0</span></div>
-              <input type="range" id="rng_hslSat" min="-100" max="100" step="1" value="0" />
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Luminance</span><span class="ctrl-val" id="val_hslLum">0</span></div>
-              <input type="range" id="rng_hslLum" min="-100" max="100" step="1" value="0" />
-            </div>
-            <button type="button" id="btnResetHsl">Reset All Bands</button>
-          </div>
-        </div>
-
-        <!-- MODULE 5: LAB SCANNER Y/M/C/D PRINTER KEYS & 3-WAY BALANCE -->
-        <div class="module collapsed">
-          <div class="module-head" data-collapse>
-            <span class="module-title">5. Lab Printer Lights (Y/M/C/D) &amp; Balance</span>
+            <span class="module-title">4. 2D Color Wheels &amp; Lab Y/M/C/D</span>
           </div>
           <div class="module-body">
             <div class="toggle-row">
+              <span>3-Way OKLab Vector Wheels</span>
+              <button type="button" id="btnResetWheels">Reset</button>
+            </div>
+            <canvas id="colorWheelsCanvas" width="296" height="104" title="Drag Lift / Gamma / Gain vector pucks. Double-click any wheel to reset."></canvas>
+            <div class="sub-grid-3">
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Lift Y</span><span class="ctrl-val" id="val_liftL">0</span></div>
+                <input type="range" id="rng_liftL" min="-100" max="100" step="1" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Gamma Y</span><span class="ctrl-val" id="val_gammaL">0</span></div>
+                <input type="range" id="rng_gammaL" min="-100" max="100" step="1" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-top"><span class="ctrl-lbl">Gain Y</span><span class="ctrl-val" id="val_gainL">0</span></div>
+                <input type="range" id="rng_gainL" min="-100" max="100" step="1" value="0" />
+              </div>
+            </div>
+
+            <div class="toggle-row" style="margin-top:4px;">
               <span>Frontier / Noritsu Density Keys</span>
               <button type="button" id="btnResetYmcd">0.0</button>
             </div>
@@ -561,33 +699,77 @@
                 </div>
               </div>
             </div>
-
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Shadow Split (Cool - Warm)</span><span class="ctrl-val" id="val_liftB">0</span></div>
-              <input type="range" id="rng_liftB" min="-100" max="100" step="1" value="0" />
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Midtone Split (Green - Rose)</span><span class="ctrl-val" id="val_gammaA">0</span></div>
-              <input type="range" id="rng_gammaA" min="-100" max="100" step="1" value="0" />
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-top"><span class="ctrl-lbl">Highlight Split (Cool - Gold)</span><span class="ctrl-val" id="val_gainB">0</span></div>
-              <input type="range" id="rng_gainB" min="-100" max="100" step="1" value="0" />
-            </div>
           </div>
         </div>
 
-        <!-- MODULE 6: FILM GATE ASPECT & REBATE BORDER -->
+        <!-- MODULE 5: 16-BIT SPLINE TONE CURVE -->
         <div class="module collapsed">
           <div class="module-head" data-collapse>
-            <span class="module-title">6. Film Gate &amp; Rebate Border</span>
+            <span class="module-title">5. Tone Curve (16-Bit Spline)</span>
           </div>
           <div class="module-body">
+            <div class="toggle-row">
+              <div class="seg-group" id="curveChSeg">
+                <button type="button" class="seg-btn active" data-ch="master">RGB</button>
+                <button type="button" class="seg-btn" data-ch="r">R</button>
+                <button type="button" class="seg-btn" data-ch="g">G</button>
+                <button type="button" class="seg-btn" data-ch="b">B</button>
+              </div>
+              <button type="button" id="btnResetCurve">Reset Curve</button>
+            </div>
+            <canvas id="curveCanvas" width="296" height="164"></canvas>
+            <span style="font-size:10px; color:var(--text-muted);">Click to add node · Drag to sculpt · Double-click node to remove</span>
+          </div>
+        </div>
+
+        <!-- MODULE 6: 8-BAND OKLCH COLOR MIXER -->
+        <div class="module collapsed">
+          <div class="module-head" data-collapse>
+            <span class="module-title">6. OKLCh Color Mixer (8-Band)</span>
+          </div>
+          <div class="module-body">
+            <div class="cat-pills" id="hslBandPills">
+              <button type="button" class="cat-pill active" data-band="0">Red</button>
+              <button type="button" class="cat-pill" data-band="1">Orange</button>
+              <button type="button" class="cat-pill" data-band="2">Yellow</button>
+              <button type="button" class="cat-pill" data-band="3">Green</button>
+              <button type="button" class="cat-pill" data-band="4">Aqua</button>
+              <button type="button" class="cat-pill" data-band="5">Blue</button>
+              <button type="button" class="cat-pill" data-band="6">Purple</button>
+              <button type="button" class="cat-pill" data-band="7">Magenta</button>
+            </div>
+            <div class="ctrl-row">
+              <div class="ctrl-top"><span class="ctrl-lbl">Hue Shift</span><span class="ctrl-val" id="val_hslHue">0</span></div>
+              <input type="range" id="rng_hslHue" min="-100" max="100" step="1" value="0" />
+            </div>
+            <div class="ctrl-row">
+              <div class="ctrl-top"><span class="ctrl-lbl">Saturation</span><span class="ctrl-val" id="val_hslSat">0</span></div>
+              <input type="range" id="rng_hslSat" min="-100" max="100" step="1" value="0" />
+            </div>
+            <div class="ctrl-row">
+              <div class="ctrl-top"><span class="ctrl-lbl">Luminance</span><span class="ctrl-val" id="val_hslLum">0</span></div>
+              <input type="range" id="rng_hslLum" min="-100" max="100" step="1" value="0" />
+            </div>
+            <button type="button" id="btnResetHsl">Reset All Bands</button>
+          </div>
+        </div>
+
+        <!-- MODULE 7: GEOMETRY, GATE CROP, REBATE & QUARTZ DATE STAMP -->
+        <div class="module collapsed">
+          <div class="module-head" data-collapse>
+            <span class="module-title">7. Straighten, Gate Crop &amp; Rebate</span>
+          </div>
+          <div class="module-body">
+            <div class="ctrl-row">
+              <div class="ctrl-top"><span class="ctrl-lbl">Horizon Straighten</span><span class="ctrl-val" id="val_rotateDeg">0.0 deg</span></div>
+              <input type="range" id="rng_rotateDeg" min="-45" max="45" step="0.2" value="0" />
+            </div>
             <div class="toggle-row">
               <span>Aspect Gate</span>
               <select class="export-select" id="gateAspectSelect">
                 <option value="0">Original Frame</option>
                 <option value="1.5">35mm Full (3:2)</option>
+                <option value="0.75">35mm Half-Frame (3:4)</option>
                 <option value="1.3333">Medium Format (4:3)</option>
                 <option value="0.8">Editorial Portrait (4:5)</option>
                 <option value="1.0">Hasselblad 6x6 (1:1)</option>
@@ -605,6 +787,10 @@
                 <option value="4">Polaroid Integral Frame</option>
               </select>
             </div>
+            <label class="toggle-row">
+              <span>90s Quartz Amber Date Stamp (Export)</span>
+              <input type="checkbox" id="chkDateStamp" />
+            </label>
           </div>
         </div>
       </div>
@@ -614,7 +800,7 @@
   <!-- COMMAND PALETTE MODAL (Cmd/Ctrl + K) -->
   <div class="modal-backdrop" id="cmdBackdrop">
     <div class="cmd-box">
-      <input type="text" class="cmd-input" id="cmdInput" placeholder="Jump to any Film Stock, Fujifilm X-T6 Recipe, View Mode, or Export Action..." />
+      <input type="text" class="cmd-input" id="cmdInput" placeholder="Jump to any of 51 Film Stocks, Fuji X-T6 Recipes, Scopes, Masks, or Mastering Exports..." />
       <div class="cmd-results" id="cmdResults"></div>
     </div>
   </div>
@@ -637,8 +823,8 @@
   </div>
 
   <!-- HIDDEN FILE INPUTS -->
-  <input type="file" id="photoFileInput" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp" multiple hidden />
-  <input type="file" id="refFileInput" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp" hidden />
+  <input type="file" id="photoFileInput" accept="image/*,.tif,.tiff,.dng,.raf,.arw,.nef,.cr2,.orf,.rw2,.heic,.heif,.png,.jpg,.jpeg,.webp" multiple hidden />
+  <input type="file" id="refFileInput" accept="image/*,.tif,.tiff,.dng,.heic,.heif,.png,.jpg,.jpeg,.webp" hidden />
   <input type="file" id="xmpFileInput" accept=".xmp,.xml" hidden />
   <input type="file" id="cubeFileInput" accept=".cube" hidden />
 

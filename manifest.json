@@ -1,14 +1,17 @@
 {
-  "schemaVersion": "2.1.0",
-  "engine": "AnalogLab Studio Pro \u2014 Linear Photochemical & X-Processor 6 Engine",
+  "schemaVersion": "3.0.0",
+  "engine": "AnalogLab Studio Pro 3.0 \u2014 16-Bit Linear Photochemical & X-Processor 6 Engine",
   "lutFormat": {
     "dimension": 33,
     "stripWidth": 1089,
     "stripHeight": 33,
-    "stockCount": 37,
+    "stockCount": 51,
+    "masterAtlas16Bit": "luts/master_atlas_33_16bit.png",
+    "masterAtlas16BitBytes": 7765168,
     "masterAtlas": "luts/master_atlas_33.png",
-    "masterAtlasBytes": 1130973,
-    "interpolation": "WebGL2 Custom Tetrahedral (Kuhn 6-Simplex)",
+    "masterAtlasBytes": 1535758,
+    "bitDepth": 16,
+    "interpolation": "WebGL2 RGBA16F Custom Tetrahedral (Kuhn 6-Simplex)",
     "domain": "sRGB [0,1]^3 -> Linear RGB Optical Pipeline"
   },
   "attributions": [
@@ -28,9 +31,10 @@
       "process": "C-41",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_portra_400.png",
       "lutSize": 33,
-      "pngBytes": 31845,
+      "pngBytes": 32040,
       "grain": {
         "amount": 20,
         "size": 26,
@@ -44,38 +48,56 @@
         "radius": 1.0,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.292,
+          0.0139,
+          -0.0186
+        ],
+        "mid": [
+          0.5724,
+          0.0239,
+          -0.0041
+        ],
+        "hi": [
+          0.8187,
+          -0.0232,
+          0.0316
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4050 + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Planar T-Grain portrait negative: neutral 18% grey, restrained peach-cream skin, long 14-stop shoulder roll-off.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.62,
+          119.62,
+          119.62
         ],
         "hiGrey179": [
-          192.2,
-          192.2,
-          192.2
+          192.11,
+          192.11,
+          192.11
         ],
         "skinShadow": [
-          164.0,
-          112.9,
-          89.3
+          164.15,
+          112.95,
+          89.61
         ],
         "skinLit": [
-          190.9,
-          154.2,
-          135.0
+          190.78,
+          153.99,
+          135.14
         ],
         "yellowPatch": [
-          214.9,
-          168.7,
-          66.8
+          214.99,
+          169.0,
+          67.18
         ],
-        "skinChromaRatio": 1.011,
-        "skinHueGradientDriftDeg": 3.44,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.01,
+        "skinHueGradientDriftDeg": 3.21,
+        "midGreySlopeRatio": 0.94,
+        "max16BitSecondDiff": 0.000257,
         "monotonic": true
       }
     },
@@ -88,9 +110,10 @@
       "process": "C-41",
       "iso": 160,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_portra_160.png",
       "lutSize": 33,
-      "pngBytes": 29999,
+      "pngBytes": 30085,
       "grain": {
         "amount": 13,
         "size": 18,
@@ -104,38 +127,56 @@
         "radius": 0.85,
         "hue": 24
       },
+      "oklabSignature": {
+        "shad": [
+          0.2914,
+          0.0114,
+          -0.0144
+        ],
+        "mid": [
+          0.5743,
+          0.0179,
+          -0.0042
+        ],
+        "hi": [
+          0.8201,
+          -0.0227,
+          0.0319
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4051 + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Ultra-fine studio & bridal portrait emulsion with gentle contrast and luminous pastel skin gradation.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.51,
+          119.51,
+          119.51
         ],
         "hiGrey179": [
-          192.6,
-          192.6,
-          192.6
+          192.48,
+          192.48,
+          192.48
         ],
         "skinShadow": [
-          162.1,
-          111.3,
-          88.4
+          161.81,
+          111.16,
+          88.49
         ],
         "skinLit": [
-          187.5,
-          152.4,
-          133.5
+          187.44,
+          152.0,
+          133.24
         ],
         "yellowPatch": [
-          213.9,
-          168.7,
-          71.7
+          214.08,
+          168.58,
+          71.44
         ],
-        "skinChromaRatio": 1.003,
-        "skinHueGradientDriftDeg": 4.71,
-        "midGreySlopeRatio": 0.91,
+        "skinChromaRatio": 0.999,
+        "skinHueGradientDriftDeg": 4.43,
+        "midGreySlopeRatio": 0.94,
+        "max16BitSecondDiff": 0.000266,
         "monotonic": true
       }
     },
@@ -148,9 +189,10 @@
       "process": "C-41",
       "iso": 800,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_portra_800.png",
       "lutSize": 33,
-      "pngBytes": 32538,
+      "pngBytes": 32600,
       "grain": {
         "amount": 28,
         "size": 33,
@@ -164,43 +206,219 @@
         "radius": 1.15,
         "hue": 21
       },
+      "oklabSignature": {
+        "shad": [
+          0.296,
+          0.016,
+          -0.0284
+        ],
+        "mid": [
+          0.5696,
+          0.0266,
+          -0.0053
+        ],
+        "hi": [
+          0.8179,
+          -0.027,
+          0.0326
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4040 + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "High-speed low-light portrait negative with rich chromatic density and luminous shadow retention.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.6,
+          119.6,
+          119.6
         ],
         "hiGrey179": [
-          189.2,
-          189.2,
-          189.2
+          189.28,
+          189.28,
+          189.28
         ],
         "skinShadow": [
-          165.4,
-          114.3,
-          89.4
+          165.34,
+          114.09,
+          89.89
         ],
         "skinLit": [
-          190.4,
-          154.2,
-          134.0
+          190.68,
+          153.82,
+          134.1
         ],
         "yellowPatch": [
-          214.9,
-          173.7,
-          62.6
+          215.22,
+          173.57,
+          62.2
         ],
-        "skinChromaRatio": 1.02,
-        "skinHueGradientDriftDeg": 3.87,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.017,
+        "skinHueGradientDriftDeg": 3.5,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.000245,
         "monotonic": true
       }
     },
     {
       "index": 3,
+      "slug": "kodak_portra_400nc",
+      "name": "Kodak Portra 400NC",
+      "brand": "Kodak",
+      "category": "kodak",
+      "process": "C-41",
+      "iso": 400,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_portra_400nc.png",
+      "lutSize": 33,
+      "pngBytes": 33978,
+      "grain": {
+        "amount": 19,
+        "size": 25,
+        "roughness": 32,
+        "type": "Classic T-Grain"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.78,
+        "amplitude": 9,
+        "radius": 0.95,
+        "hue": 23
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2815,
+          0.0151,
+          -0.0359
+        ],
+        "mid": [
+          0.5686,
+          0.0324,
+          -0.0086
+        ],
+        "hi": [
+          0.8146,
+          -0.0292,
+          0.0327
+        ]
+      },
+      "source": "RawTherapee + spektrafilm (Kodak Portra 400 Natural Color)",
+      "license": "CC BY-SA 4.0",
+      "description": "Archival Natural Color wedding portrait negative prized for understated editorial saturation and soft contrast.",
+      "telemetry": {
+        "midGrey119": [
+          114.76,
+          114.76,
+          114.76
+        ],
+        "hiGrey179": [
+          181.3,
+          181.3,
+          181.3
+        ],
+        "skinShadow": [
+          158.72,
+          106.5,
+          85.23
+        ],
+        "skinLit": [
+          185.57,
+          145.19,
+          124.9
+        ],
+        "yellowPatch": [
+          214.58,
+          179.13,
+          75.13
+        ],
+        "skinChromaRatio": 1.02,
+        "skinHueGradientDriftDeg": 5.03,
+        "midGreySlopeRatio": 0.96,
+        "max16BitSecondDiff": 0.000317,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 4,
+      "slug": "kodak_portra_400vc",
+      "name": "Kodak Portra 400VC",
+      "brand": "Kodak",
+      "category": "kodak",
+      "process": "C-41",
+      "iso": 400,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_portra_400vc.png",
+      "lutSize": 33,
+      "pngBytes": 36507,
+      "grain": {
+        "amount": 21,
+        "size": 27,
+        "roughness": 35,
+        "type": "Vivid T-Grain"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.75,
+        "amplitude": 11,
+        "radius": 1.0,
+        "hue": 21
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2811,
+          0.0131,
+          -0.0432
+        ],
+        "mid": [
+          0.569,
+          0.0349,
+          -0.01
+        ],
+        "hi": [
+          0.8135,
+          -0.0382,
+          0.0385
+        ]
+      },
+      "source": "RawTherapee + spektrafilm (Kodak Portra 400 Vivid Color)",
+      "license": "CC BY-SA 4.0",
+      "description": "Archival Vivid Color fashion negative delivering punchier primary chroma while keeping portrait skin controlled.",
+      "telemetry": {
+        "midGrey119": [
+          114.84,
+          114.84,
+          114.84
+        ],
+        "hiGrey179": [
+          180.78,
+          180.78,
+          180.78
+        ],
+        "skinShadow": [
+          160.55,
+          105.69,
+          83.08
+        ],
+        "skinLit": [
+          188.15,
+          143.65,
+          122.17
+        ],
+        "yellowPatch": [
+          221.29,
+          178.69,
+          50.34
+        ],
+        "skinChromaRatio": 1.074,
+        "skinHueGradientDriftDeg": 3.81,
+        "midGreySlopeRatio": 0.93,
+        "max16BitSecondDiff": 0.000261,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 5,
       "slug": "kodak_gold_200",
       "name": "Kodak Gold 200",
       "brand": "Kodak",
@@ -208,9 +426,10 @@
       "process": "C-41",
       "iso": 200,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_gold_200.png",
       "lutSize": 33,
-      "pngBytes": 32246,
+      "pngBytes": 32686,
       "grain": {
         "amount": 24,
         "size": 30,
@@ -224,43 +443,61 @@
         "radius": 1.05,
         "hue": 25
       },
+      "oklabSignature": {
+        "shad": [
+          0.2893,
+          0.0114,
+          -0.0196
+        ],
+        "mid": [
+          0.5748,
+          0.0291,
+          0.0047
+        ],
+        "hi": [
+          0.8169,
+          -0.0233,
+          0.035
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-7022 + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Classic consumer daylight C-41 negative with golden-honey highlight warmth and grounded shadow contrast.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.71,
+          119.71,
+          119.71
         ],
         "hiGrey179": [
-          191.6,
-          191.6,
-          191.6
+          191.81,
+          191.81,
+          191.81
         ],
         "skinShadow": [
-          172.0,
-          109.9,
-          75.1
+          172.74,
+          109.2,
+          77.02
         ],
         "skinLit": [
-          195.4,
-          154.2,
-          130.0
+          195.48,
+          153.95,
+          130.59
         ],
         "yellowPatch": [
-          215.8,
-          170.7,
-          45.7
+          215.87,
+          170.32,
+          45.73
         ],
-        "skinChromaRatio": 1.277,
-        "skinHueGradientDriftDeg": 2.36,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.278,
+        "skinHueGradientDriftDeg": 3.53,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.000269,
         "monotonic": true
       }
     },
     {
-      "index": 4,
+      "index": 6,
       "slug": "kodak_ultramax_400",
       "name": "Kodak UltraMax 400",
       "brand": "Kodak",
@@ -268,9 +505,10 @@
       "process": "C-41",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_ultramax_400.png",
       "lutSize": 33,
-      "pngBytes": 32236,
+      "pngBytes": 32718,
       "grain": {
         "amount": 27,
         "size": 33,
@@ -284,43 +522,61 @@
         "radius": 1.05,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2938,
+          0.0141,
+          -0.0343
+        ],
+        "mid": [
+          0.5687,
+          0.0305,
+          -0.0047
+        ],
+        "hi": [
+          0.8181,
+          -0.0271,
+          0.0353
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak UltraMax + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Vibrant street & travel 400-speed negative with punchy primary reds, sunny yellows, and cobalt skies.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.61,
+          119.61,
+          119.61
         ],
         "hiGrey179": [
-          190.2,
-          190.2,
-          190.2
+          190.24,
+          190.24,
+          190.24
         ],
         "skinShadow": [
-          171.4,
-          113.3,
-          81.1
+          172.23,
+          112.39,
+          83.32
         ],
         "skinLit": [
-          192.6,
-          155.2,
-          132.0
+          193.41,
+          154.45,
+          133.12
         ],
         "yellowPatch": [
-          216.9,
-          174.7,
-          53.6
+          217.25,
+          174.78,
+          53.28
         ],
-        "skinChromaRatio": 1.19,
-        "skinHueGradientDriftDeg": 3.9,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.192,
+        "skinHueGradientDriftDeg": 3.65,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.000227,
         "monotonic": true
       }
     },
     {
-      "index": 5,
+      "index": 7,
       "slug": "kodak_ektar_100",
       "name": "Kodak Ektar 100",
       "brand": "Kodak",
@@ -328,9 +584,10 @@
       "process": "C-41",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_ektar_100.png",
       "lutSize": 33,
-      "pngBytes": 34277,
+      "pngBytes": 34893,
       "grain": {
         "amount": 11,
         "size": 15,
@@ -344,43 +601,61 @@
         "radius": 0.85,
         "hue": 19
       },
+      "oklabSignature": {
+        "shad": [
+          0.2871,
+          0.0115,
+          -0.0252
+        ],
+        "mid": [
+          0.5708,
+          0.0256,
+          -0.0014
+        ],
+        "hi": [
+          0.8184,
+          -0.0251,
+          0.0324
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak E-4046 + Endura)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Ultra-fine grain, high-saturation DIR coupler negative with deep cerulean skies and crisp contrast.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.62,
+          119.62,
+          119.62
         ],
         "hiGrey179": [
-          194.2,
-          194.2,
-          194.2
+          194.09,
+          194.09,
+          194.09
         ],
         "skinShadow": [
-          174.9,
-          105.8,
-          70.1
+          175.42,
+          105.06,
+          71.98
         ],
         "skinLit": [
-          196.6,
-          152.2,
-          125.8
+          197.35,
+          151.96,
+          127.37
         ],
         "yellowPatch": [
-          217.8,
-          163.6,
-          37.8
+          217.92,
+          163.47,
+          37.5
         ],
-        "skinChromaRatio": 1.394,
-        "skinHueGradientDriftDeg": 4.71,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.396,
+        "skinHueGradientDriftDeg": 4.32,
+        "midGreySlopeRatio": 0.93,
+        "max16BitSecondDiff": 0.000325,
         "monotonic": true
       }
     },
     {
-      "index": 6,
+      "index": 8,
       "slug": "kodak_vericolor_iii",
       "name": "Kodak Vericolor III 160",
       "brand": "Kodak",
@@ -388,9 +663,10 @@
       "process": "C-41",
       "iso": 160,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_vericolor_iii.png",
       "lutSize": 33,
-      "pngBytes": 35420,
+      "pngBytes": 35795,
       "grain": {
         "amount": 16,
         "size": 21,
@@ -404,43 +680,61 @@
         "radius": 0.9,
         "hue": 23
       },
+      "oklabSignature": {
+        "shad": [
+          0.2906,
+          0.0205,
+          -0.03
+        ],
+        "mid": [
+          0.5755,
+          0.0348,
+          -0.0021
+        ],
+        "hi": [
+          0.8004,
+          -0.0129,
+          0.0193
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak Vericolor III VPS + Endura)",
       "license": "MIT",
       "description": "Predecessor to Portra: classic 1980s-90s wedding studio negative with velvety midtones and subtle nostalgic warmth.",
       "telemetry": {
         "midGrey119": [
-          121.2,
-          121.2,
-          121.2
+          121.4,
+          121.4,
+          121.4
         ],
         "hiGrey179": [
-          198.2,
-          198.2,
-          198.2
+          186.88,
+          186.88,
+          186.88
         ],
         "skinShadow": [
-          171.3,
-          124.3,
-          94.5
+          171.84,
+          123.41,
+          95.64
         ],
         "skinLit": [
-          196.1,
-          171.7,
-          155.1
+          189.27,
+          165.22,
+          149.95
         ],
         "yellowPatch": [
-          215.9,
-          182.6,
-          62.6
+          205.28,
+          173.84,
+          58.95
         ],
-        "skinChromaRatio": 0.992,
-        "skinHueGradientDriftDeg": 2.97,
-        "midGreySlopeRatio": 1.08,
+        "skinChromaRatio": 0.994,
+        "skinHueGradientDriftDeg": 3.63,
+        "midGreySlopeRatio": 0.99,
+        "max16BitSecondDiff": 0.000203,
         "monotonic": true
       }
     },
     {
-      "index": 7,
+      "index": 9,
       "slug": "santacolor_100",
       "name": "SantaColor 100 (Aerocolor IV)",
       "brand": "Kodak Aerial",
@@ -448,9 +742,10 @@
       "process": "C-41 Unmasked",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/santacolor_100.png",
       "lutSize": 33,
-      "pngBytes": 40991,
+      "pngBytes": 41349,
       "grain": {
         "amount": 13,
         "size": 16,
@@ -464,43 +759,61 @@
         "radius": 1.25,
         "hue": 18
       },
+      "oklabSignature": {
+        "shad": [
+          0.2779,
+          0.0176,
+          -0.0017
+        ],
+        "mid": [
+          0.5858,
+          0.0182,
+          0.0
+        ],
+        "hi": [
+          0.8129,
+          -0.0113,
+          0.0054
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak Aerocolor IV 2460)",
       "license": "MIT",
       "description": "Clear polyester aerial-reconnaissance unmasked negative with vivid vermilion reds and high acutance.",
       "telemetry": {
         "midGrey119": [
-          121.1,
-          121.1,
-          121.1
+          121.43,
+          121.43,
+          121.43
         ],
         "hiGrey179": [
-          206.2,
-          206.2,
-          206.2
+          195.51,
+          195.51,
+          195.51
         ],
         "skinShadow": [
-          176.1,
-          120.3,
-          97.5
+          176.13,
+          119.99,
+          97.22
         ],
         "skinLit": [
-          204.9,
-          175.4,
-          160.0
+          196.37,
+          168.0,
+          153.94
         ],
         "yellowPatch": [
-          224.8,
-          196.7,
-          111.4
+          212.03,
+          186.12,
+          105.03
         ],
-        "skinChromaRatio": 1.068,
-        "skinHueGradientDriftDeg": 6.19,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.073,
+        "skinHueGradientDriftDeg": 5.06,
+        "midGreySlopeRatio": 0.99,
+        "max16BitSecondDiff": 0.000302,
         "monotonic": true
       }
     },
     {
-      "index": 8,
+      "index": 10,
       "slug": "agfa_vista_200",
       "name": "AgfaPhoto Vista 200",
       "brand": "Agfa",
@@ -508,9 +821,10 @@
       "process": "C-41",
       "iso": 200,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/agfa_vista_200.png",
       "lutSize": 33,
-      "pngBytes": 36625,
+      "pngBytes": 37235,
       "grain": {
         "amount": 23,
         "size": 28,
@@ -524,43 +838,61 @@
         "radius": 0.95,
         "hue": 19
       },
+      "oklabSignature": {
+        "shad": [
+          0.2804,
+          0.0166,
+          -0.0249
+        ],
+        "mid": [
+          0.5774,
+          0.0311,
+          -0.0038
+        ],
+        "hi": [
+          0.8017,
+          -0.0055,
+          0.0233
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Agfa Vista + Endura)",
       "license": "MIT",
       "description": "Punchy European daylight negative with bold vermilion reds and crisp warm-emerald greens.",
       "telemetry": {
         "midGrey119": [
-          121.1,
-          121.1,
-          121.1
+          121.38,
+          121.38,
+          121.38
         ],
         "hiGrey179": [
-          201.7,
-          201.7,
-          201.7
+          190.13,
+          190.13,
+          190.13
         ],
         "skinShadow": [
-          179.1,
-          123.9,
-          87.7
+          180.6,
+          122.14,
+          91.04
         ],
         "skinLit": [
-          206.9,
-          175.1,
-          152.1
+          199.37,
+          166.54,
+          147.41
         ],
         "yellowPatch": [
-          230.9,
-          180.7,
-          43.5
+          219.36,
+          171.42,
+          40.14
         ],
-        "skinChromaRatio": 1.17,
-        "skinHueGradientDriftDeg": 3.99,
-        "midGreySlopeRatio": 1.08,
+        "skinChromaRatio": 1.173,
+        "skinHueGradientDriftDeg": 3.25,
+        "midGreySlopeRatio": 0.96,
+        "max16BitSecondDiff": 0.000251,
         "monotonic": true
       }
     },
     {
-      "index": 9,
+      "index": 11,
       "slug": "fuji_pro_400h",
       "name": "Fujifilm Pro 400H",
       "brand": "Fujifilm",
@@ -568,9 +900,10 @@
       "process": "C-41",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_pro_400h.png",
       "lutSize": 33,
-      "pngBytes": 30395,
+      "pngBytes": 30535,
       "grain": {
         "amount": 17,
         "size": 22,
@@ -584,43 +917,219 @@
         "radius": 0.95,
         "hue": 24
       },
+      "oklabSignature": {
+        "shad": [
+          0.2936,
+          0.0116,
+          -0.0516
+        ],
+        "mid": [
+          0.555,
+          0.0329,
+          -0.0066
+        ],
+        "hi": [
+          0.8324,
+          -0.0351,
+          0.0468
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-202E + Crystal Archive DPII)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "4th Cyan-Layer professional portrait negative: airy pastel mint-cyan highlights and porcelain-peach skin.",
       "telemetry": {
         "midGrey119": [
-          119.2,
-          119.2,
-          119.2
+          119.48,
+          119.48,
+          119.48
         ],
         "hiGrey179": [
-          192.6,
-          192.6,
-          192.6
+          192.76,
+          192.76,
+          192.76
         ],
         "skinShadow": [
-          164.5,
-          114.0,
-          89.0
+          164.47,
+          113.77,
+          89.67
         ],
         "skinLit": [
-          192.9,
-          156.9,
-          136.5
+          192.69,
+          156.64,
+          136.8
         ],
         "yellowPatch": [
-          223.8,
-          188.7,
-          76.8
+          223.61,
+          188.26,
+          77.17
         ],
-        "skinChromaRatio": 1.012,
-        "skinHueGradientDriftDeg": 3.91,
-        "midGreySlopeRatio": 0.92,
+        "skinChromaRatio": 1.008,
+        "skinHueGradientDriftDeg": 4.08,
+        "midGreySlopeRatio": 0.87,
+        "max16BitSecondDiff": 0.000312,
         "monotonic": true
       }
     },
     {
-      "index": 10,
+      "index": 12,
+      "slug": "fuji_pro_160s",
+      "name": "Fujicolor Pro 160S",
+      "brand": "Fujifilm",
+      "category": "fuji",
+      "process": "C-41",
+      "iso": 160,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/fuji_pro_160s.png",
+      "lutSize": 33,
+      "pngBytes": 32110,
+      "grain": {
+        "amount": 12,
+        "size": 16,
+        "roughness": 26,
+        "type": "Fine 4th-Layer"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.8,
+        "amplitude": 7,
+        "radius": 0.85,
+        "hue": 23
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2929,
+          0.0136,
+          -0.0432
+        ],
+        "mid": [
+          0.5724,
+          0.0286,
+          -0.0012
+        ],
+        "hi": [
+          0.7988,
+          -0.0185,
+          0.0275
+        ]
+      },
+      "source": "JanLohse/spectral_film_lut (Fujicolor Pro 160S Portrait)",
+      "license": "MIT",
+      "description": "Soft-gradation studio & bridal 4th-cyan-layer negative engineered for silky skin tones and neutral greys.",
+      "telemetry": {
+        "midGrey119": [
+          120.73,
+          120.73,
+          120.73
+        ],
+        "hiGrey179": [
+          180.3,
+          180.3,
+          180.3
+        ],
+        "skinShadow": [
+          163.31,
+          124.49,
+          105.98
+        ],
+        "skinLit": [
+          184.3,
+          159.55,
+          145.25
+        ],
+        "yellowPatch": [
+          199.68,
+          180.59,
+          91.04
+        ],
+        "skinChromaRatio": 0.762,
+        "skinHueGradientDriftDeg": 5.21,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000206,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 13,
+      "slug": "fuji_pro_160c",
+      "name": "Fujicolor Pro 160C",
+      "brand": "Fujifilm",
+      "category": "fuji",
+      "process": "C-41",
+      "iso": 160,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/fuji_pro_160c.png",
+      "lutSize": 33,
+      "pngBytes": 35126,
+      "grain": {
+        "amount": 13,
+        "size": 17,
+        "roughness": 27,
+        "type": "High-Contrast 4th-Layer"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.78,
+        "amplitude": 8,
+        "radius": 0.85,
+        "hue": 22
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2884,
+          0.0171,
+          -0.0497
+        ],
+        "mid": [
+          0.5667,
+          0.0393,
+          -0.0042
+        ],
+        "hi": [
+          0.8078,
+          -0.0252,
+          0.0332
+        ]
+      },
+      "source": "JanLohse/spectral_film_lut (Fujicolor Pro 160C Commercial)",
+      "license": "MIT",
+      "description": "Commercial landscape & architecture C-41 negative with crisper micro-contrast and richer cool viridian greens.",
+      "telemetry": {
+        "midGrey119": [
+          120.97,
+          120.97,
+          120.97
+        ],
+        "hiGrey179": [
+          187.7,
+          187.7,
+          187.7
+        ],
+        "skinShadow": [
+          170.4,
+          121.09,
+          99.65
+        ],
+        "skinLit": [
+          192.22,
+          162.45,
+          146.6
+        ],
+        "yellowPatch": [
+          208.19,
+          186.0,
+          65.91
+        ],
+        "skinChromaRatio": 0.954,
+        "skinHueGradientDriftDeg": 5.26,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000191,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 14,
       "slug": "fuji_superia_400",
       "name": "Fujifilm Superia X-TRA 400",
       "brand": "Fujifilm",
@@ -628,9 +1137,10 @@
       "process": "C-41",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_superia_400.png",
       "lutSize": 33,
-      "pngBytes": 34413,
+      "pngBytes": 34641,
       "grain": {
         "amount": 25,
         "size": 30,
@@ -644,43 +1154,61 @@
         "radius": 1.0,
         "hue": 20
       },
+      "oklabSignature": {
+        "shad": [
+          0.2953,
+          0.0163,
+          -0.0768
+        ],
+        "mid": [
+          0.5605,
+          0.0414,
+          -0.0065
+        ],
+        "hi": [
+          0.8159,
+          -0.0355,
+          0.0522
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-147E + Crystal Archive)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "4th Cyan-Sensitive layer (532nm) street negative with cool viridian foliage and subtle plum shadow depth.",
       "telemetry": {
         "midGrey119": [
-          120.0,
-          120.0,
-          120.0
+          119.57,
+          119.57,
+          119.57
         ],
         "hiGrey179": [
-          201.6,
-          201.6,
-          201.6
+          187.85,
+          187.85,
+          187.85
         ],
         "skinShadow": [
-          178.3,
-          109.7,
-          73.5
+          178.25,
+          109.22,
+          75.8
         ],
         "skinLit": [
-          206.4,
-          161.5,
-          132.9
+          199.89,
+          155.27,
+          129.79
         ],
         "yellowPatch": [
-          236.9,
-          203.8,
-          64.8
+          220.28,
+          190.12,
+          62.46
         ],
-        "skinChromaRatio": 1.385,
-        "skinHueGradientDriftDeg": 5.98,
-        "midGreySlopeRatio": 0.8,
+        "skinChromaRatio": 1.371,
+        "skinHueGradientDriftDeg": 4.96,
+        "midGreySlopeRatio": 0.85,
+        "max16BitSecondDiff": 0.000279,
         "monotonic": true
       }
     },
     {
-      "index": 11,
+      "index": 15,
       "slug": "fuji_c200",
       "name": "Fujicolor C200",
       "brand": "Fujifilm",
@@ -688,9 +1216,10 @@
       "process": "C-41",
       "iso": 200,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_c200.png",
       "lutSize": 33,
-      "pngBytes": 33428,
+      "pngBytes": 33612,
       "grain": {
         "amount": 21,
         "size": 26,
@@ -704,43 +1233,61 @@
         "radius": 0.95,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2941,
+          0.0132,
+          -0.0615
+        ],
+        "mid": [
+          0.5632,
+          0.0383,
+          -0.0079
+        ],
+        "hi": [
+          0.814,
+          -0.035,
+          0.0496
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Fuji AF3-144E + Crystal Archive)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Clean cool-neutral daylight negative with crisp pine-emerald greens and natural crimson separation.",
       "telemetry": {
         "midGrey119": [
-          119.1,
-          119.1,
-          119.1
+          119.51,
+          119.51,
+          119.51
         ],
         "hiGrey179": [
-          199.6,
-          199.6,
-          199.6
+          185.57,
+          185.57,
+          185.57
         ],
         "skinShadow": [
-          178.2,
-          110.2,
-          74.3
+          178.18,
+          109.96,
+          76.27
         ],
         "skinLit": [
-          204.9,
-          159.5,
-          131.6
+          198.75,
+          153.93,
+          128.56
         ],
         "yellowPatch": [
-          233.9,
-          199.7,
-          65.7
+          217.4,
+          185.06,
+          62.57
         ],
-        "skinChromaRatio": 1.373,
-        "skinHueGradientDriftDeg": 4.98,
-        "midGreySlopeRatio": 0.92,
+        "skinChromaRatio": 1.359,
+        "skinHueGradientDriftDeg": 4.28,
+        "midGreySlopeRatio": 0.87,
+        "max16BitSecondDiff": 0.000284,
         "monotonic": true
       }
     },
     {
-      "index": 12,
+      "index": 16,
       "slug": "fuji_reala_100",
       "name": "Fujicolor Superia Reala 100",
       "brand": "Fujifilm",
@@ -748,9 +1295,10 @@
       "process": "C-41",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_reala_100.png",
       "lutSize": 33,
-      "pngBytes": 36448,
+      "pngBytes": 36611,
       "grain": {
         "amount": 12,
         "size": 16,
@@ -764,43 +1312,61 @@
         "radius": 0.85,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2825,
+          0.0088,
+          -0.0283
+        ],
+        "mid": [
+          0.5717,
+          0.0329,
+          -0.0077
+        ],
+        "hi": [
+          0.8076,
+          -0.0207,
+          0.0232
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Fujicolor Superia Reala 100)",
       "license": "MIT",
       "description": "Iconic 4th-cyan-layer daylight negative (inspiration for Fuji Reala Ace) with faithful skin and emerald greens.",
       "telemetry": {
         "midGrey119": [
-          121.1,
-          121.1,
-          121.1
+          121.25,
+          121.25,
+          121.25
         ],
         "hiGrey179": [
-          201.7,
-          201.7,
-          201.7
+          189.29,
+          189.29,
+          189.29
         ],
         "skinShadow": [
-          168.5,
-          116.9,
-          95.4
+          168.55,
+          116.96,
+          95.73
         ],
         "skinLit": [
-          199.4,
-          168.6,
-          151.8
+          191.78,
+          162.33,
+          147.47
         ],
         "yellowPatch": [
-          217.9,
-          186.7,
-          71.4
+          205.48,
+          176.76,
+          69.24
         ],
-        "skinChromaRatio": 0.996,
-        "skinHueGradientDriftDeg": 6.82,
-        "midGreySlopeRatio": 0.93,
+        "skinChromaRatio": 0.994,
+        "skinHueGradientDriftDeg": 5.13,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 0.000216,
         "monotonic": true
       }
     },
     {
-      "index": 13,
+      "index": 17,
       "slug": "fuji_natura_1600",
       "name": "Fujicolor Natura 1600",
       "brand": "Fujifilm",
@@ -808,9 +1374,10 @@
       "process": "C-41",
       "iso": 1600,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_natura_1600.png",
       "lutSize": 33,
-      "pngBytes": 35951,
+      "pngBytes": 36269,
       "grain": {
         "amount": 34,
         "size": 38,
@@ -824,43 +1391,61 @@
         "radius": 1.15,
         "hue": 23
       },
+      "oklabSignature": {
+        "shad": [
+          0.2912,
+          0.0251,
+          -0.0348
+        ],
+        "mid": [
+          0.5704,
+          0.0383,
+          -0.0101
+        ],
+        "hi": [
+          0.8119,
+          -0.0212,
+          0.0237
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Fuji Natura 1600 + Crystal Archive)",
       "license": "MIT",
       "description": "High-speed ambient-light emulsion with lifted shadow latitude and gentle mixed-light rendering.",
       "telemetry": {
         "midGrey119": [
-          121.0,
-          121.0,
-          121.0
+          121.34,
+          121.34,
+          121.34
         ],
         "hiGrey179": [
-          205.2,
-          205.2,
-          205.2
+          194.13,
+          194.13,
+          194.13
         ],
         "skinShadow": [
-          172.6,
-          123.5,
-          98.6
+          172.76,
+          123.08,
+          100.34
         ],
         "skinLit": [
-          202.7,
-          176.1,
-          159.7
+          193.56,
+          168.23,
+          154.26
         ],
         "yellowPatch": [
-          219.9,
-          200.7,
-          72.4
+          206.54,
+          188.91,
+          70.39
         ],
-        "skinChromaRatio": 0.977,
-        "skinHueGradientDriftDeg": 5.74,
-        "midGreySlopeRatio": 0.93,
+        "skinChromaRatio": 0.968,
+        "skinHueGradientDriftDeg": 5.15,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000233,
         "monotonic": true
       }
     },
     {
-      "index": 14,
+      "index": 18,
       "slug": "kodak_vision3_250d",
       "name": "Kodak Vision3 250D 5207",
       "brand": "Kodak Cine",
@@ -868,9 +1453,10 @@
       "process": "ECN-2",
       "iso": 250,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_vision3_250d.png",
       "lutSize": 33,
-      "pngBytes": 31771,
+      "pngBytes": 32155,
       "grain": {
         "amount": 18,
         "size": 24,
@@ -884,43 +1470,61 @@
         "radius": 0.85,
         "hue": 26
       },
+      "oklabSignature": {
+        "shad": [
+          0.2875,
+          0.014,
+          -0.0329
+        ],
+        "mid": [
+          0.5643,
+          0.0209,
+          0.0024
+        ],
+        "hi": [
+          0.8182,
+          -0.0264,
+          0.0386
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2645 + 2383 Print)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Daylight ECN-2 motion picture negative printed on Kodak 2383: wide highlight latitude and natural skin.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.46,
+          119.46,
+          119.46
         ],
         "hiGrey179": [
-          185.2,
-          185.2,
-          185.2
+          184.84,
+          184.84,
+          184.84
         ],
         "skinShadow": [
-          162.9,
-          116.3,
-          88.1
+          164.15,
+          115.52,
+          90.46
         ],
         "skinLit": [
-          185.1,
-          153.6,
-          132.7
+          186.02,
+          153.19,
+          134.23
         ],
         "yellowPatch": [
-          207.8,
-          171.7,
-          64.7
+          207.74,
+          171.93,
+          64.79
         ],
-        "skinChromaRatio": 0.981,
-        "skinHueGradientDriftDeg": 3.26,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 0.982,
+        "skinHueGradientDriftDeg": 3.48,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 0.000256,
         "monotonic": true
       }
     },
     {
-      "index": 15,
+      "index": 19,
       "slug": "kodak_vision3_500t",
       "name": "Kodak Vision3 500T 5219",
       "brand": "Kodak Cine",
@@ -928,9 +1532,10 @@
       "process": "ECN-2",
       "iso": 500,
       "nativeWBKelvin": 3200,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_vision3_500t.png",
       "lutSize": 33,
-      "pngBytes": 30900,
+      "pngBytes": 31279,
       "grain": {
         "amount": 25,
         "size": 30,
@@ -944,43 +1549,61 @@
         "radius": 0.95,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2864,
+          0.0152,
+          -0.0393
+        ],
+        "mid": [
+          0.5646,
+          0.0245,
+          -0.0007
+        ],
+        "hi": [
+          0.8196,
+          -0.0215,
+          0.0388
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2647 + 2383 Print)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Tungsten 3200K ECN-2 cinema negative on 2383 print stock with signature teal-slate shadow separation.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.46,
+          119.46,
+          119.46
         ],
         "hiGrey179": [
-          185.2,
-          185.2,
-          185.2
+          185.4,
+          185.4,
+          185.4
         ],
         "skinShadow": [
-          158.4,
-          114.3,
-          85.0
+          159.61,
+          113.28,
+          87.62
         ],
         "skinLit": [
-          182.0,
-          152.6,
-          130.8
+          183.19,
+          151.8,
+          132.34
         ],
         "yellowPatch": [
-          203.8,
-          165.7,
-          56.6
+          203.82,
+          165.4,
+          56.48
         ],
-        "skinChromaRatio": 0.959,
-        "skinHueGradientDriftDeg": 3.93,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 0.956,
+        "skinHueGradientDriftDeg": 3.62,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000255,
         "monotonic": true
       }
     },
     {
-      "index": 16,
+      "index": 20,
       "slug": "kodak_vision3_50d",
       "name": "Kodak Vision3 50D 5203",
       "brand": "Kodak Cine",
@@ -988,9 +1611,10 @@
       "process": "ECN-2",
       "iso": 50,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_vision3_50d.png",
       "lutSize": 33,
-      "pngBytes": 31655,
+      "pngBytes": 32231,
       "grain": {
         "amount": 10,
         "size": 15,
@@ -1004,43 +1628,61 @@
         "radius": 0.8,
         "hue": 26
       },
+      "oklabSignature": {
+        "shad": [
+          0.2875,
+          0.0166,
+          -0.0388
+        ],
+        "mid": [
+          0.563,
+          0.0231,
+          0.0007
+        ],
+        "hi": [
+          0.8227,
+          -0.0296,
+          0.0428
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2657 + 2383 Print)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Ultra-fine daylight cinema negative with pure color separation and silky highlight roll-off.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.4,
+          119.4,
+          119.4
         ],
         "hiGrey179": [
-          187.2,
-          187.2,
-          187.2
+          187.24,
+          187.24,
+          187.24
         ],
         "skinShadow": [
-          164.0,
-          116.4,
-          89.1
+          165.41,
+          115.53,
+          91.65
         ],
         "skinLit": [
-          187.1,
-          154.4,
-          131.3
+          188.59,
+          153.23,
+          133.49
         ],
         "yellowPatch": [
-          211.7,
-          175.7,
-          61.6
+          211.66,
+          176.07,
+          61.37
         ],
-        "skinChromaRatio": 0.986,
-        "skinHueGradientDriftDeg": 6.27,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 0.991,
+        "skinHueGradientDriftDeg": 4.25,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 0.000327,
         "monotonic": true
       }
     },
     {
-      "index": 17,
+      "index": 21,
       "slug": "kodak_vision3_200t",
       "name": "Kodak Vision3 200T 5213",
       "brand": "Kodak Cine",
@@ -1048,9 +1690,10 @@
       "process": "ECN-2",
       "iso": 200,
       "nativeWBKelvin": 3200,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_vision3_200t.png",
       "lutSize": 33,
-      "pngBytes": 30047,
+      "pngBytes": 30440,
       "grain": {
         "amount": 16,
         "size": 21,
@@ -1064,43 +1707,219 @@
         "radius": 0.85,
         "hue": 24
       },
+      "oklabSignature": {
+        "shad": [
+          0.289,
+          0.0185,
+          -0.0455
+        ],
+        "mid": [
+          0.5623,
+          0.026,
+          0.0004
+        ],
+        "hi": [
+          0.8217,
+          -0.0238,
+          0.0447
+        ]
+      },
       "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak TI2646 + 2383 Print)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Fine-grain studio tungsten motion picture stock with clean slate shadows and smooth skin tones.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.39,
+          119.39,
+          119.39
         ],
         "hiGrey179": [
-          184.6,
-          184.6,
-          184.6
+          184.69,
+          184.69,
+          184.69
         ],
         "skinShadow": [
-          158.5,
-          116.3,
-          88.1
+          159.8,
+          115.23,
+          90.74
         ],
         "skinLit": [
-          182.0,
-          153.1,
-          131.3
+          183.31,
+          152.33,
+          133.0
         ],
         "yellowPatch": [
-          206.9,
-          170.7,
-          63.7
+          207.26,
+          171.18,
+          63.65
         ],
-        "skinChromaRatio": 0.918,
-        "skinHueGradientDriftDeg": 4.16,
-        "midGreySlopeRatio": 0.9,
+        "skinChromaRatio": 0.916,
+        "skinHueGradientDriftDeg": 3.92,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 0.00029,
         "monotonic": true
       }
     },
     {
-      "index": 18,
+      "index": 22,
+      "slug": "kodak_verita_200d",
+      "name": "Kodak Verita 200D 5206",
+      "brand": "Kodak Cine",
+      "category": "cine",
+      "process": "ECN-2",
+      "iso": 200,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_verita_200d.png",
+      "lutSize": 33,
+      "pngBytes": 32132,
+      "grain": {
+        "amount": 17,
+        "size": 22,
+        "roughness": 30,
+        "type": "Cinema Portrait"
+      },
+      "halation": {
+        "enabled": false,
+        "threshold": 0.8,
+        "amplitude": 6,
+        "radius": 0.85,
+        "hue": 24
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2874,
+          0.0095,
+          -0.0263
+        ],
+        "mid": [
+          0.5668,
+          0.0179,
+          0.0025
+        ],
+        "hi": [
+          0.8162,
+          -0.0245,
+          0.0344
+        ]
+      },
+      "source": "spektrafilm + JanLohse/spectral_film_lut (Kodak 5206 + 2383 Print)",
+      "license": "CC BY-SA 4.0 / MIT",
+      "description": "Low-contrast cinema portrait negative engineered for delicate facial highlight roll-off on 2383 print.",
+      "telemetry": {
+        "midGrey119": [
+          119.55,
+          119.55,
+          119.55
+        ],
+        "hiGrey179": [
+          183.35,
+          183.35,
+          183.35
+        ],
+        "skinShadow": [
+          162.53,
+          115.37,
+          91.62
+        ],
+        "skinLit": [
+          184.01,
+          151.7,
+          134.49
+        ],
+        "yellowPatch": [
+          203.45,
+          167.1,
+          62.22
+        ],
+        "skinChromaRatio": 0.948,
+        "skinHueGradientDriftDeg": 1.92,
+        "midGreySlopeRatio": 0.89,
+        "max16BitSecondDiff": 0.000293,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 23,
+      "slug": "kodak_eastman_5247",
+      "name": "Kodak Eastman Color II 5247",
+      "brand": "Kodak Cine",
+      "category": "cine",
+      "process": "ECN-2 Vintage",
+      "iso": 100,
+      "nativeWBKelvin": 3200,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_eastman_5247.png",
+      "lutSize": 33,
+      "pngBytes": 40392,
+      "grain": {
+        "amount": 26,
+        "size": 31,
+        "roughness": 40,
+        "type": "1970s Silver Halide"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.72,
+        "amplitude": 15,
+        "radius": 1.15,
+        "hue": 20
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2738,
+          0.0144,
+          -0.0144
+        ],
+        "mid": [
+          0.5835,
+          0.0132,
+          0.0061
+        ],
+        "hi": [
+          0.7893,
+          -0.0079,
+          0.0093
+        ]
+      },
+      "source": "JanLohse/spectral_film_lut (1974 Kodak Eastman 5247 Cinema)",
+      "license": "MIT",
+      "description": "Legendary 1970s New Hollywood cinema stock (Taxi Driver, Apocalypse Now) with warm amber skin and rich shadow depth.",
+      "telemetry": {
+        "midGrey119": [
+          120.93,
+          120.93,
+          120.93
+        ],
+        "hiGrey179": [
+          179.78,
+          179.78,
+          179.78
+        ],
+        "skinShadow": [
+          159.45,
+          120.74,
+          104.35
+        ],
+        "skinLit": [
+          179.51,
+          158.26,
+          146.89
+        ],
+        "yellowPatch": [
+          189.07,
+          156.98,
+          69.81
+        ],
+        "skinChromaRatio": 0.746,
+        "skinHueGradientDriftDeg": 5.97,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 0.000354,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 24,
       "slug": "cinestill_800t",
       "name": "CineStill 800T",
       "brand": "CineStill",
@@ -1108,9 +1927,10 @@
       "process": "C-41 Remjet-Free",
       "iso": 800,
       "nativeWBKelvin": 3200,
+      "experimentalFalseColor": false,
       "lutPath": "luts/cinestill_800t.png",
       "lutSize": 33,
-      "pngBytes": 29519,
+      "pngBytes": 29898,
       "grain": {
         "amount": 28,
         "size": 34,
@@ -1124,43 +1944,61 @@
         "radius": 1.65,
         "hue": 14
       },
+      "oklabSignature": {
+        "shad": [
+          0.2925,
+          0.0153,
+          -0.0486
+        ],
+        "mid": [
+          0.5577,
+          0.0282,
+          -0.0051
+        ],
+        "hi": [
+          0.8252,
+          -0.0299,
+          0.0467
+        ]
+      },
       "source": "Derived from spektrafilm Vision3 5219 C-41 Cross-Process + Tungsten Toe",
       "license": "CC BY-SA 4.0",
       "description": "Remjet-free Kodak 5219 tungsten emulsion in C-41: electric cyan-blue night shadows and signature red-orange halation.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          118.99,
+          118.99,
+          118.99
         ],
         "hiGrey179": [
-          186.6,
-          186.6,
-          186.6
+          186.79,
+          186.79,
+          186.79
         ],
         "skinShadow": [
-          162.6,
-          109.3,
-          75.3
+          164.1,
+          108.17,
+          78.29
         ],
         "skinLit": [
-          185.1,
-          148.9,
-          124.1
+          186.33,
+          147.99,
+          125.79
         ],
         "yellowPatch": [
-          209.9,
-          165.7,
-          45.8
+          210.1,
+          165.29,
+          45.65
         ],
-        "skinChromaRatio": 1.142,
-        "skinHueGradientDriftDeg": 3.1,
-        "midGreySlopeRatio": 0.82,
+        "skinChromaRatio": 1.145,
+        "skinHueGradientDriftDeg": 2.89,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000276,
         "monotonic": true
       }
     },
     {
-      "index": 19,
+      "index": 25,
       "slug": "cinestill_50d",
       "name": "CineStill 50D",
       "brand": "CineStill",
@@ -1168,9 +2006,10 @@
       "process": "C-41 Remjet-Free",
       "iso": 50,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/cinestill_50d.png",
       "lutSize": 33,
-      "pngBytes": 30396,
+      "pngBytes": 31035,
       "grain": {
         "amount": 14,
         "size": 19,
@@ -1184,43 +2023,61 @@
         "radius": 1.35,
         "hue": 18
       },
+      "oklabSignature": {
+        "shad": [
+          0.2901,
+          0.0123,
+          -0.0321
+        ],
+        "mid": [
+          0.5597,
+          0.023,
+          -0.0037
+        ],
+        "hi": [
+          0.8263,
+          -0.0322,
+          0.0508
+        ]
+      },
       "source": "Derived from spektrafilm Vision3 5203 C-41 Cross-Process",
       "license": "CC BY-SA 4.0",
       "description": "Remjet-free Vision3 50D daylight stock in C-41: warm honey highlights, soft teal shadows, and delicate halation.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          119.01,
+          119.01,
+          119.01
         ],
         "hiGrey179": [
-          190.6,
-          190.6,
-          190.6
+          190.39,
+          190.39,
+          190.39
         ],
         "skinShadow": [
-          167.2,
-          110.3,
-          78.5
+          168.17,
+          109.58,
+          81.19
         ],
         "skinLit": [
-          190.1,
-          149.9,
-          123.1
+          191.45,
+          149.04,
+          124.75
         ],
         "yellowPatch": [
-          218.7,
-          171.6,
-          45.8
+          218.34,
+          171.15,
+          46.11
         ],
-        "skinChromaRatio": 1.173,
-        "skinHueGradientDriftDeg": 5.49,
-        "midGreySlopeRatio": 0.82,
+        "skinChromaRatio": 1.172,
+        "skinHueGradientDriftDeg": 4.72,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.000322,
         "monotonic": true
       }
     },
     {
-      "index": 20,
+      "index": 26,
       "slug": "fuji_eterna_500t",
       "name": "Fujifilm Eterna 500T 8573",
       "brand": "Fujifilm Cine",
@@ -1228,9 +2085,10 @@
       "process": "ECN-2",
       "iso": 500,
       "nativeWBKelvin": 3200,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_eterna_500t.png",
       "lutSize": 33,
-      "pngBytes": 32239,
+      "pngBytes": 32721,
       "grain": {
         "amount": 22,
         "size": 27,
@@ -1244,43 +2102,61 @@
         "radius": 0.9,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2869,
+          0.0191,
+          -0.0337
+        ],
+        "mid": [
+          0.5682,
+          0.0239,
+          0.0009
+        ],
+        "hi": [
+          0.8172,
+          -0.0178,
+          0.0275
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Fuji Eterna 500 + 2383 Print)",
       "license": "MIT",
       "description": "Understated Japanese motion picture negative with soft contrast and celadon-slate shadow depth.",
       "telemetry": {
         "midGrey119": [
-          120.3,
-          120.3,
-          120.3
+          120.66,
+          120.66,
+          120.66
         ],
         "hiGrey179": [
-          188.2,
-          188.2,
-          188.2
+          187.98,
+          187.98,
+          187.98
         ],
         "skinShadow": [
-          155.9,
-          124.8,
-          104.0
+          157.73,
+          123.54,
+          106.69
         ],
         "skinLit": [
-          181.3,
-          162.9,
-          147.7
+          182.98,
+          162.03,
+          149.55
         ],
         "yellowPatch": [
-          203.9,
-          183.7,
-          94.4
+          203.93,
+          183.59,
+          94.58
         ],
-        "skinChromaRatio": 0.673,
-        "skinHueGradientDriftDeg": 6.51,
-        "midGreySlopeRatio": 1.1,
+        "skinChromaRatio": 0.678,
+        "skinHueGradientDriftDeg": 5.25,
+        "midGreySlopeRatio": 0.94,
+        "max16BitSecondDiff": 0.000201,
         "monotonic": true
       }
     },
     {
-      "index": 21,
+      "index": 27,
       "slug": "fuji_velvia_50",
       "name": "Fujichrome Velvia 50",
       "brand": "Fujifilm",
@@ -1288,6 +2164,7 @@
       "process": "E-6",
       "iso": 50,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_velvia_50.png",
       "lutSize": 33,
       "pngBytes": 40444,
@@ -1304,43 +2181,61 @@
         "radius": 0.75,
         "hue": 18
       },
+      "oklabSignature": {
+        "shad": [
+          0.2786,
+          0.0205,
+          -0.0596
+        ],
+        "mid": [
+          0.5781,
+          0.0407,
+          0.0008
+        ],
+        "hi": [
+          0.8158,
+          -0.0171,
+          0.0444
+        ]
+      },
       "source": "JanLohse/spectral_film_lut + RawTherapee (Fuji AF3-966E E-6 Reversal)",
       "license": "MIT / CC BY-SA 4.0",
       "description": "Legendary landscape E-6 slide film with deep D-max blacks, saturated emerald greens, and golden highlights.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          118.91,
+          118.91,
+          118.91
         ],
         "hiGrey179": [
-          189.7,
-          189.7,
-          189.7
+          189.33,
+          189.33,
+          189.33
         ],
         "skinShadow": [
-          180.3,
-          121.9,
-          93.9
+          180.27,
+          121.92,
+          94.1
         ],
         "skinLit": [
-          208.0,
-          161.5,
-          137.9
+          207.79,
+          161.72,
+          138.02
         ],
         "yellowPatch": [
-          236.9,
-          188.7,
-          37.6
+          237.3,
+          188.46,
+          37.89
         ],
-        "skinChromaRatio": 1.147,
-        "skinHueGradientDriftDeg": 1.82,
-        "midGreySlopeRatio": 0.91,
+        "skinChromaRatio": 1.144,
+        "skinHueGradientDriftDeg": 2.27,
+        "midGreySlopeRatio": 1.0,
+        "max16BitSecondDiff": 0.000239,
         "monotonic": true
       }
     },
     {
-      "index": 22,
+      "index": 28,
       "slug": "fuji_provia_100f",
       "name": "Fujichrome Provia 100F",
       "brand": "Fujifilm",
@@ -1348,6 +2243,7 @@
       "process": "E-6",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_provia_100f.png",
       "lutSize": 33,
       "pngBytes": 34545,
@@ -1364,43 +2260,61 @@
         "radius": 0.75,
         "hue": 20
       },
+      "oklabSignature": {
+        "shad": [
+          0.285,
+          0.0188,
+          -0.0482
+        ],
+        "mid": [
+          0.5724,
+          0.0383,
+          -0.0015
+        ],
+        "hi": [
+          0.8249,
+          -0.0253,
+          0.0436
+        ]
+      },
       "source": "JanLohse/spectral_film_lut + RawTherapee (Fuji AF3-036E E-6 Reversal)",
       "license": "MIT / CC BY-SA 4.0",
       "description": "Reference neutral E-6 slide transparency with pure specular whites and faithful cerulean skies.",
       "telemetry": {
         "midGrey119": [
-          119.3,
-          119.3,
-          119.3
+          118.89,
+          118.89,
+          118.89
         ],
         "hiGrey179": [
-          192.2,
-          192.2,
-          192.2
+          192.44,
+          192.44,
+          192.44
         ],
         "skinShadow": [
-          171.6,
-          126.0,
-          101.6
+          171.9,
+          125.89,
+          101.82
         ],
         "skinLit": [
-          204.3,
-          166.3,
-          146.2
+          204.22,
+          166.33,
+          146.48
         ],
         "yellowPatch": [
-          234.9,
-          205.8,
-          79.4
+          234.89,
+          206.12,
+          79.68
         ],
-        "skinChromaRatio": 0.917,
-        "skinHueGradientDriftDeg": 0.13,
-        "midGreySlopeRatio": 0.91,
+        "skinChromaRatio": 0.92,
+        "skinHueGradientDriftDeg": 0.45,
+        "midGreySlopeRatio": 0.99,
+        "max16BitSecondDiff": 0.000175,
         "monotonic": true
       }
     },
     {
-      "index": 23,
+      "index": 29,
       "slug": "fuji_astia_100f",
       "name": "Fujichrome Astia 100F",
       "brand": "Fujifilm",
@@ -1408,9 +2322,10 @@
       "process": "E-6",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_astia_100f.png",
       "lutSize": 33,
-      "pngBytes": 32946,
+      "pngBytes": 33088,
       "grain": {
         "amount": 10,
         "size": 14,
@@ -1424,43 +2339,61 @@
         "radius": 0.75,
         "hue": 22
       },
+      "oklabSignature": {
+        "shad": [
+          0.2903,
+          0.0278,
+          -0.0495
+        ],
+        "mid": [
+          0.5654,
+          0.0503,
+          0.0078
+        ],
+        "hi": [
+          0.8238,
+          -0.0318,
+          0.0613
+        ]
+      },
       "source": "RawTherapee + JanLohse/spectral_film_lut (Fuji AF3-037E E-6 Portrait)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Studio portrait reversal transparency with silky coral-peach skin gradation and gentle highlight roll-off.",
       "telemetry": {
         "midGrey119": [
-          113.3,
-          113.3,
-          113.3
+          114.66,
+          114.66,
+          114.66
         ],
         "hiGrey179": [
-          183.2,
-          183.2,
-          183.2
+          183.69,
+          183.69,
+          183.69
         ],
         "skinShadow": [
-          166.2,
-          115.0,
-          96.6
+          166.96,
+          116.15,
+          97.54
         ],
         "skinLit": [
-          196.3,
-          154.4,
-          138.4
+          196.66,
+          155.58,
+          139.35
         ],
         "yellowPatch": [
-          241.0,
-          198.8,
-          75.7
+          240.83,
+          199.37,
+          77.01
         ],
-        "skinChromaRatio": 0.969,
-        "skinHueGradientDriftDeg": 1.32,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 0.963,
+        "skinHueGradientDriftDeg": 1.67,
+        "midGreySlopeRatio": 1.01,
+        "max16BitSecondDiff": 0.000116,
         "monotonic": true
       }
     },
     {
-      "index": 24,
+      "index": 30,
       "slug": "fuji_fortia_sp",
       "name": "Fujichrome Fortia SP 50",
       "brand": "Fujifilm",
@@ -1468,6 +2401,7 @@
       "process": "E-6",
       "iso": 50,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_fortia_sp.png",
       "lutSize": 33,
       "pngBytes": 44402,
@@ -1484,43 +2418,61 @@
         "radius": 0.8,
         "hue": 14
       },
+      "oklabSignature": {
+        "shad": [
+          0.2703,
+          0.0233,
+          -0.0645
+        ],
+        "mid": [
+          0.5744,
+          0.0494,
+          -0.0057
+        ],
+        "hi": [
+          0.8184,
+          -0.002,
+          0.0404
+        ]
+      },
       "source": "Derived from JanLohse/spectral_film_lut E-6 Slide + Fortia SP Coupler Matrix",
       "license": "MIT",
       "description": "Limited-edition Japanese E-6 reversal stock (basis of X-T6 Forte Chrome): intense floral Magenta-Red and Deep Cobalt skies.",
       "telemetry": {
         "midGrey119": [
-          122.3,
-          122.3,
-          122.3
+          122.12,
+          122.12,
+          122.12
         ],
         "hiGrey179": [
-          194.7,
-          194.7,
-          194.7
+          194.85,
+          194.85,
+          194.85
         ],
         "skinShadow": [
-          184.8,
-          127.9,
-          94.8
+          184.74,
+          127.87,
+          94.68
         ],
         "skinLit": [
-          212.6,
-          168.5,
-          141.0
+          212.58,
+          168.4,
+          140.92
         ],
         "yellowPatch": [
-          240.8,
-          189.7,
-          32.6
+          240.39,
+          189.66,
+          32.81
         ],
-        "skinChromaRatio": 1.16,
-        "skinHueGradientDriftDeg": 2.53,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.161,
+        "skinHueGradientDriftDeg": 2.38,
+        "midGreySlopeRatio": 0.98,
+        "max16BitSecondDiff": 0.000333,
         "monotonic": true
       }
     },
     {
-      "index": 25,
+      "index": 31,
       "slug": "kodak_e100",
       "name": "Kodak Ektachrome E100",
       "brand": "Kodak",
@@ -1528,9 +2480,10 @@
       "process": "E-6",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_e100.png",
       "lutSize": 33,
-      "pngBytes": 39857,
+      "pngBytes": 39982,
       "grain": {
         "amount": 12,
         "size": 16,
@@ -1544,43 +2497,140 @@
         "radius": 0.75,
         "hue": 18
       },
+      "oklabSignature": {
+        "shad": [
+          0.2808,
+          0.024,
+          -0.0514
+        ],
+        "mid": [
+          0.5702,
+          0.0427,
+          -0.0042
+        ],
+        "hi": [
+          0.8226,
+          -0.0159,
+          0.0457
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak E-4000 Ektachrome 100D)",
       "license": "MIT",
       "description": "Modern E-6 reversal transparency with crisp neutral whites, cool cerulean skies, and clean skin.",
       "telemetry": {
         "midGrey119": [
-          121.2,
-          121.2,
-          121.2
+          120.81,
+          120.81,
+          120.81
         ],
         "hiGrey179": [
-          194.2,
-          194.2,
-          194.2
+          193.98,
+          193.98,
+          193.98
         ],
         "skinShadow": [
-          174.4,
-          125.0,
-          101.9
+          174.56,
+          124.86,
+          102.17
         ],
         "skinLit": [
-          209.4,
-          168.5,
-          146.2
+          209.31,
+          168.3,
+          146.43
         ],
         "yellowPatch": [
-          236.9,
-          200.8,
-          55.4
+          236.79,
+          201.05,
+          55.35
         ],
-        "skinChromaRatio": 0.964,
-        "skinHueGradientDriftDeg": 4.05,
-        "midGreySlopeRatio": 0.92,
+        "skinChromaRatio": 0.965,
+        "skinHueGradientDriftDeg": 4.03,
+        "midGreySlopeRatio": 0.99,
+        "max16BitSecondDiff": 0.000245,
         "monotonic": true
       }
     },
     {
-      "index": 26,
+      "index": 32,
+      "slug": "kodak_e100vs",
+      "name": "Kodak Ektachrome E100VS",
+      "brand": "Kodak",
+      "category": "slide",
+      "process": "E-6",
+      "iso": 100,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_e100vs.png",
+      "lutSize": 33,
+      "pngBytes": 37566,
+      "grain": {
+        "amount": 13,
+        "size": 17,
+        "roughness": 26,
+        "type": "E-6 Vivid T-Grain"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.8,
+        "amplitude": 7,
+        "radius": 0.8,
+        "hue": 18
+      },
+      "oklabSignature": {
+        "shad": [
+          0.285,
+          0.0294,
+          -0.0724
+        ],
+        "mid": [
+          0.5671,
+          0.0629,
+          0.003
+        ],
+        "hi": [
+          0.8309,
+          -0.0394,
+          0.0748
+        ]
+      },
+      "source": "RawTherapee + JanLohse/spectral_film_lut (Kodak E100 Vivid Saturation)",
+      "license": "CC BY-SA 4.0 / MIT",
+      "description": "High-saturation travel & nature E-6 transparency delivering dramatic warm sunset reds and deep ultramarine skies.",
+      "telemetry": {
+        "midGrey119": [
+          114.44,
+          114.44,
+          114.44
+        ],
+        "hiGrey179": [
+          183.15,
+          183.15,
+          183.15
+        ],
+        "skinShadow": [
+          174.9,
+          111.49,
+          87.02
+        ],
+        "skinLit": [
+          205.79,
+          153.1,
+          129.86
+        ],
+        "yellowPatch": [
+          246.27,
+          198.4,
+          33.63
+        ],
+        "skinChromaRatio": 1.215,
+        "skinHueGradientDriftDeg": 3.04,
+        "midGreySlopeRatio": 0.96,
+        "max16BitSecondDiff": 0.000183,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 33,
       "slug": "kodachrome_64",
       "name": "Kodak Kodachrome 64 PKR",
       "brand": "Kodak",
@@ -1588,9 +2638,10 @@
       "process": "K-14",
       "iso": 64,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodachrome_64.png",
       "lutSize": 33,
-      "pngBytes": 34181,
+      "pngBytes": 34275,
       "grain": {
         "amount": 15,
         "size": 19,
@@ -1604,43 +2655,219 @@
         "radius": 0.8,
         "hue": 23
       },
+      "oklabSignature": {
+        "shad": [
+          0.2838,
+          0.0364,
+          -0.0536
+        ],
+        "mid": [
+          0.5603,
+          0.0497,
+          -0.0007
+        ],
+        "hi": [
+          0.8257,
+          -0.0396,
+          0.047
+        ]
+      },
       "source": "JanLohse/spectral_film_lut + RawTherapee (Kodachrome 64 K-14)",
       "license": "MIT / CC BY-SA 4.0",
       "description": "Archival K-14 coupler-in-developer slide stock with luteous golden yellows, crimson reds, and turquoise skies.",
       "telemetry": {
         "midGrey119": [
-          121.3,
-          121.3,
-          121.3
+          121.52,
+          121.52,
+          121.52
         ],
         "hiGrey179": [
-          188.7,
-          188.7,
-          188.7
+          188.66,
+          188.66,
+          188.66
         ],
         "skinShadow": [
-          167.0,
-          121.7,
-          104.1
+          166.98,
+          121.94,
+          103.9
         ],
         "skinLit": [
-          196.4,
-          163.4,
-          146.4
+          196.58,
+          163.34,
+          146.53
         ],
         "yellowPatch": [
-          230.9,
-          205.8,
-          89.4
+          230.72,
+          205.51,
+          89.56
         ],
-        "skinChromaRatio": 0.859,
-        "skinHueGradientDriftDeg": 6.66,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 0.858,
+        "skinHueGradientDriftDeg": 5.58,
+        "midGreySlopeRatio": 0.95,
+        "max16BitSecondDiff": 0.000183,
         "monotonic": true
       }
     },
     {
-      "index": 27,
+      "index": 34,
+      "slug": "kodachrome_25",
+      "name": "Kodak Kodachrome 25 KM",
+      "brand": "Kodak",
+      "category": "slide",
+      "process": "K-14",
+      "iso": 25,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodachrome_25.png",
+      "lutSize": 33,
+      "pngBytes": 35019,
+      "grain": {
+        "amount": 9,
+        "size": 12,
+        "roughness": 20,
+        "type": "K-14 Ultra-Micro"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.84,
+        "amplitude": 5,
+        "radius": 0.7,
+        "hue": 23
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2656,
+          0.0296,
+          -0.0636
+        ],
+        "mid": [
+          0.5755,
+          0.0595,
+          0.0218
+        ],
+        "hi": [
+          0.832,
+          -0.0394,
+          0.071
+        ]
+      },
+      "source": "RawTherapee + JanLohse/spectral_film_lut (Kodak Kodachrome 25 K-14)",
+      "license": "CC BY-SA 4.0 / MIT",
+      "description": "Sharpest archival K-14 transparency ever manufactured: oil-paint primary richness and near-grainless clarity.",
+      "telemetry": {
+        "midGrey119": [
+          114.6,
+          114.6,
+          114.6
+        ],
+        "hiGrey179": [
+          180.65,
+          180.65,
+          180.65
+        ],
+        "skinShadow": [
+          162.26,
+          115.46,
+          96.6
+        ],
+        "skinLit": [
+          189.91,
+          155.03,
+          138.25
+        ],
+        "yellowPatch": [
+          235.64,
+          199.91,
+          70.95
+        ],
+        "skinChromaRatio": 0.901,
+        "skinHueGradientDriftDeg": 4.24,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.000203,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 35,
+      "slug": "fuji_fp100c",
+      "name": "Fujifilm FP-100C Peel-Apart",
+      "brand": "Fujifilm",
+      "category": "instant",
+      "process": "Peel-Apart Instant",
+      "iso": 100,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/fuji_fp100c.png",
+      "lutSize": 33,
+      "pngBytes": 38403,
+      "grain": {
+        "amount": 13,
+        "size": 17,
+        "roughness": 26,
+        "type": "Peel-Apart Gloss"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.76,
+        "amplitude": 10,
+        "radius": 0.95,
+        "hue": 23
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2874,
+          0.032,
+          -0.0512
+        ],
+        "mid": [
+          0.5619,
+          0.0463,
+          -0.0105
+        ],
+        "hi": [
+          0.8172,
+          -0.0196,
+          0.0356
+        ]
+      },
+      "source": "JanLohse/spectral_film_lut (Fujifilm FP-100C Glossy Pack Film)",
+      "license": "MIT",
+      "description": "Beloved studio peel-apart instant pack film with glossy rich blacks, faithful skin tones, and vivid greens.",
+      "telemetry": {
+        "midGrey119": [
+          119.85,
+          119.85,
+          119.85
+        ],
+        "hiGrey179": [
+          195.09,
+          195.09,
+          195.09
+        ],
+        "skinShadow": [
+          173.19,
+          123.67,
+          100.33
+        ],
+        "skinLit": [
+          198.76,
+          168.17,
+          150.6
+        ],
+        "yellowPatch": [
+          222.43,
+          193.51,
+          55.52
+        ],
+        "skinChromaRatio": 0.97,
+        "skinHueGradientDriftDeg": 5.43,
+        "midGreySlopeRatio": 1.01,
+        "max16BitSecondDiff": 0.000197,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 36,
       "slug": "fuji_instax",
       "name": "Fujifilm Instax Color",
       "brand": "Fujifilm",
@@ -1648,9 +2875,10 @@
       "process": "Integral Instant",
       "iso": 800,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_instax.png",
       "lutSize": 33,
-      "pngBytes": 39507,
+      "pngBytes": 40236,
       "grain": {
         "amount": 18,
         "size": 24,
@@ -1664,43 +2892,61 @@
         "radius": 1.15,
         "hue": 24
       },
+      "oklabSignature": {
+        "shad": [
+          0.2826,
+          0.0236,
+          -0.0611
+        ],
+        "mid": [
+          0.5663,
+          0.0375,
+          0.0005
+        ],
+        "hi": [
+          0.8108,
+          -0.0008,
+          0.0212
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Fuji Instax Color)",
       "license": "MIT",
       "description": "Instant integral diffusion film with airy pastel contrast, lifted soft shadows, and crisp flash highlights.",
       "telemetry": {
         "midGrey119": [
-          119.9,
-          119.9,
-          119.9
+          120.12,
+          120.12,
+          120.12
         ],
         "hiGrey179": [
-          208.8,
-          208.8,
-          208.8
+          200.59,
+          200.59,
+          200.59
         ],
         "skinShadow": [
-          183.3,
-          134.3,
-          88.7
+          187.51,
+          129.6,
+          99.11
         ],
         "skinLit": [
-          213.6,
-          187.8,
-          156.1
+          209.13,
+          175.84,
+          154.67
         ],
         "yellowPatch": [
-          236.8,
-          178.8,
-          51.7
+          224.75,
+          171.3,
+          53.7
         ],
-        "skinChromaRatio": 1.178,
-        "skinHueGradientDriftDeg": 9.32,
-        "midGreySlopeRatio": 1.0,
+        "skinChromaRatio": 1.149,
+        "skinHueGradientDriftDeg": 5.71,
+        "midGreySlopeRatio": 0.97,
+        "max16BitSecondDiff": 0.000468,
         "monotonic": true
       }
     },
     {
-      "index": 28,
+      "index": 37,
       "slug": "polaroid_680",
       "name": "Polaroid 680 Integral",
       "brand": "Polaroid",
@@ -1708,9 +2954,10 @@
       "process": "Integral Instant",
       "iso": 640,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/polaroid_680.png",
       "lutSize": 33,
-      "pngBytes": 44206,
+      "pngBytes": 39417,
       "grain": {
         "amount": 22,
         "size": 28,
@@ -1724,43 +2971,61 @@
         "radius": 1.2,
         "hue": 25
       },
-      "source": "RawTherapee Film Simulation Collection (Polaroid PX-680 Warm)",
-      "license": "CC BY-SA 4.0",
+      "oklabSignature": {
+        "shad": [
+          0.2856,
+          0.0107,
+          -0.0037
+        ],
+        "mid": [
+          0.5761,
+          0.0134,
+          0.005
+        ],
+        "hi": [
+          0.811,
+          -0.0153,
+          0.0203
+        ]
+      },
+      "source": "RawTherapee + JanLohse/spectral_film_lut (Polaroid 680 Integral)",
+      "license": "CC BY-SA 4.0 / MIT",
       "description": "Warm vintage Polaroid integral chemistry with creamy sepia-ivory highlights and nostalgic muted cyan.",
       "telemetry": {
         "midGrey119": [
-          109.2,
-          109.2,
-          109.2
+          113.54,
+          113.54,
+          113.54
         ],
         "hiGrey179": [
-          180.7,
-          180.7,
-          180.7
+          194.47,
+          194.47,
+          194.47
         ],
         "skinShadow": [
-          145.4,
-          108.6,
-          80.1
+          166.17,
+          115.81,
+          91.43
         ],
         "skinLit": [
-          167.5,
-          151.9,
-          128.5
+          196.28,
+          165.53,
+          146.31
         ],
         "yellowPatch": [
-          198.9,
-          199.0,
-          95.5
+          211.97,
+          184.14,
+          74.58
         ],
-        "skinChromaRatio": 0.856,
-        "skinHueGradientDriftDeg": 19.18,
-        "midGreySlopeRatio": 0.75,
+        "skinChromaRatio": 1.002,
+        "skinHueGradientDriftDeg": 7.12,
+        "midGreySlopeRatio": 0.93,
+        "max16BitSecondDiff": 0.000271,
         "monotonic": true
       }
     },
     {
-      "index": 29,
+      "index": 38,
       "slug": "kodak_aerochrome_1443",
       "name": "Kodak Aerochrome III 1443",
       "brand": "Kodak IR",
@@ -1768,6 +3033,7 @@
       "process": "E-6 False-Color IR",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": true,
       "lutPath": "luts/kodak_aerochrome_1443.png",
       "lutSize": 33,
       "pngBytes": 52261,
@@ -1784,43 +3050,140 @@
         "radius": 1.25,
         "hue": 12
       },
+      "oklabSignature": {
+        "shad": [
+          0.2538,
+          -0.0193,
+          -0.0157
+        ],
+        "mid": [
+          0.5533,
+          -0.0353,
+          0.003
+        ],
+        "hi": [
+          0.8791,
+          -0.0106,
+          0.0046
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak Aerochrome III Infrared 1443)",
       "license": "MIT",
       "description": "Iconic false-color infrared transparency transforming chlorophyll foliage into surreal crimson-magenta.",
       "telemetry": {
         "midGrey119": [
-          127.3,
-          127.3,
-          127.3
+          127.42,
+          127.42,
+          127.42
         ],
         "hiGrey179": [
-          224.3,
-          224.3,
-          224.3
+          224.46,
+          224.46,
+          224.46
         ],
         "skinShadow": [
-          41.1,
-          167.4,
-          123.0
+          40.98,
+          167.39,
+          122.8
         ],
         "skinLit": [
-          182.4,
-          214.4,
-          201.1
+          182.55,
+          214.38,
+          200.98
         ],
         "yellowPatch": [
-          108.7,
-          206.7,
-          177.5
+          108.53,
+          206.81,
+          177.31
         ],
-        "skinChromaRatio": 1.734,
-        "skinHueGradientDriftDeg": 4.11,
-        "midGreySlopeRatio": 0.92,
+        "skinChromaRatio": 1.736,
+        "skinHueGradientDriftDeg": 3.9,
+        "midGreySlopeRatio": 0.9,
+        "max16BitSecondDiff": 0.000622,
         "monotonic": true
       }
     },
     {
-      "index": 30,
+      "index": 39,
+      "slug": "lomography_redscale_100",
+      "name": "Lomography Redscale XR 100",
+      "brand": "Lomography",
+      "category": "instant",
+      "process": "C-41 Base-Exposed",
+      "iso": 100,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": true,
+      "lutPath": "luts/lomography_redscale_100.png",
+      "lutSize": 33,
+      "pngBytes": 36239,
+      "grain": {
+        "amount": 26,
+        "size": 30,
+        "roughness": 40,
+        "type": "Reverse-Wound C-41"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.6,
+        "amplitude": 38,
+        "radius": 1.45,
+        "hue": 16
+      },
+      "oklabSignature": {
+        "shad": [
+          0.3131,
+          0.0225,
+          0.0018
+        ],
+        "mid": [
+          0.5816,
+          0.0202,
+          0.0197
+        ],
+        "hi": [
+          0.794,
+          -0.0499,
+          0.047
+        ]
+      },
+      "source": "RawTherapee Film Simulation Collection (Lomography Redscale 100)",
+      "license": "CC BY-SA 4.0",
+      "description": "Exposed backward through the film base: fiery copper-red shadows, golden-amber midtones, and yellow highlights.",
+      "telemetry": {
+        "midGrey119": [
+          123.37,
+          112.95,
+          98.35
+        ],
+        "hiGrey179": [
+          192.65,
+          184.21,
+          169.42
+        ],
+        "skinShadow": [
+          170.57,
+          111.95,
+          83.93
+        ],
+        "skinLit": [
+          199.95,
+          153.74,
+          106.03
+        ],
+        "yellowPatch": [
+          219.74,
+          183.2,
+          111.88
+        ],
+        "skinChromaRatio": 1.165,
+        "skinHueGradientDriftDeg": 20.51,
+        "midGreySlopeRatio": 1.0,
+        "max16BitSecondDiff": 0.000154,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 40,
       "slug": "ilford_hp5_400",
       "name": "Ilford HP5 Plus 400",
       "brand": "Ilford",
@@ -1828,9 +3191,10 @@
       "process": "B&W Silver",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/ilford_hp5_400.png",
       "lutSize": 33,
-      "pngBytes": 12575,
+      "pngBytes": 12489,
       "grain": {
         "amount": 32,
         "size": 36,
@@ -1844,43 +3208,61 @@
         "radius": 0.95,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.2856,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5758,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.822,
+          0.0,
+          0.0
+        ]
+      },
       "source": "RawTherapee + JanLohse/spectral_film_lut (Ilford HP5 Plus 400)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Classic British panchromatic reportage monochrome with creamy midtone separation and wide latitude.",
       "telemetry": {
         "midGrey119": [
-          114.3,
-          114.3,
-          114.3
+          114.43,
+          114.43,
+          114.43
         ],
         "hiGrey179": [
-          190.2,
-          190.2,
-          190.2
+          190.08,
+          190.08,
+          190.08
         ],
         "skinShadow": [
-          116.2,
-          116.2,
-          116.2
+          116.22,
+          116.22,
+          116.22
         ],
         "skinLit": [
-          158.3,
-          158.3,
-          158.3
+          158.32,
+          158.32,
+          158.32
         ],
         "yellowPatch": [
-          172.8,
-          172.8,
-          172.8
+          173.11,
+          173.11,
+          173.11
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 1.1,
+        "midGreySlopeRatio": 1.06,
+        "max16BitSecondDiff": 0.000262,
         "monotonic": true
       }
     },
     {
-      "index": 31,
+      "index": 41,
       "slug": "ilford_fp4_125",
       "name": "Ilford FP4 Plus 125",
       "brand": "Ilford",
@@ -1888,9 +3270,10 @@
       "process": "B&W Silver",
       "iso": 125,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/ilford_fp4_125.png",
       "lutSize": 33,
-      "pngBytes": 9161,
+      "pngBytes": 9359,
       "grain": {
         "amount": 16,
         "size": 20,
@@ -1904,43 +3287,140 @@
         "radius": 0.8,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.2941,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5661,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8184,
+          0.0,
+          0.0
+        ]
+      },
       "source": "RawTherapee Film Simulation Collection (Ilford FP4 Plus 125)",
       "license": "CC BY-SA 4.0",
       "description": "Medium-speed architectural & portrait monochrome prized for razor acutance and smooth tonal transitions.",
       "telemetry": {
         "midGrey119": [
-          118.3,
-          118.3,
-          118.3
+          114.25,
+          114.25,
+          114.25
         ],
         "hiGrey179": [
-          188.2,
-          188.2,
-          188.2
+          185.68,
+          185.68,
+          185.68
         ],
         "skinShadow": [
-          116.7,
-          116.7,
-          116.7
+          112.47,
+          112.47,
+          112.47
         ],
         "skinLit": [
-          159.7,
-          159.7,
-          159.7
+          156.21,
+          156.21,
+          156.21
         ],
         "yellowPatch": [
-          180.7,
-          180.7,
-          180.7
+          177.47,
+          177.47,
+          177.47
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 1.1,
+        "midGreySlopeRatio": 1.02,
+        "max16BitSecondDiff": 9.2e-05,
         "monotonic": true
       }
     },
     {
-      "index": 32,
+      "index": 42,
+      "slug": "ilford_panf_50",
+      "name": "Ilford Pan F Plus 50",
+      "brand": "Ilford",
+      "category": "bw",
+      "process": "B&W High-Contrast",
+      "iso": 50,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/ilford_panf_50.png",
+      "lutSize": 33,
+      "pngBytes": 9380,
+      "grain": {
+        "amount": 10,
+        "size": 13,
+        "roughness": 24,
+        "type": "Ultra-Fine Silver"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.84,
+        "amplitude": 5,
+        "radius": 0.75,
+        "hue": 0
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2628,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5617,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8311,
+          0.0,
+          0.0
+        ]
+      },
+      "source": "RawTherapee Film Simulation Collection (Ilford Pan F Plus 50)",
+      "license": "CC BY-SA 4.0",
+      "description": "Slow-speed studio & fine-art silver monochrome with virtually invisible grain and rich gallery D-max.",
+      "telemetry": {
+        "midGrey119": [
+          113.79,
+          113.79,
+          113.79
+        ],
+        "hiGrey179": [
+          186.93,
+          186.93,
+          186.93
+        ],
+        "skinShadow": [
+          113.55,
+          113.55,
+          113.55
+        ],
+        "skinLit": [
+          159.03,
+          159.03,
+          159.03
+        ],
+        "yellowPatch": [
+          188.02,
+          188.02,
+          188.02
+        ],
+        "skinChromaRatio": 0.0,
+        "skinHueGradientDriftDeg": 0.0,
+        "midGreySlopeRatio": 1.04,
+        "max16BitSecondDiff": 0.000201,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 43,
       "slug": "ilford_delta_400",
       "name": "Ilford Delta 400",
       "brand": "Ilford",
@@ -1948,9 +3428,10 @@
       "process": "B&W Core-Shell",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/ilford_delta_400.png",
       "lutSize": 33,
-      "pngBytes": 10326,
+      "pngBytes": 10303,
       "grain": {
         "amount": 22,
         "size": 25,
@@ -1964,43 +3445,140 @@
         "radius": 0.85,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.3023,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.574,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8135,
+          0.0,
+          0.0
+        ]
+      },
       "source": "RawTherapee Film Simulation Collection (Ilford Delta 400)",
       "license": "CC BY-SA 4.0",
       "description": "Modern core-shell tabular crystal monochrome with clean shadow separation and refined tonal scale.",
       "telemetry": {
         "midGrey119": [
-          118.3,
-          118.3,
-          118.3
+          115.07,
+          115.07,
+          115.07
         ],
         "hiGrey179": [
-          185.7,
-          185.7,
-          185.7
+          183.82,
+          183.82,
+          183.82
         ],
         "skinShadow": [
-          120.7,
-          120.7,
-          120.7
+          117.69,
+          117.69,
+          117.69
         ],
         "skinLit": [
-          157.3,
-          157.3,
-          157.3
+          154.95,
+          154.95,
+          154.95
         ],
         "yellowPatch": [
-          174.8,
-          174.8,
-          174.8
+          173.13,
+          173.13,
+          173.13
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 0.8,
+        "midGreySlopeRatio": 0.91,
+        "max16BitSecondDiff": 8.2e-05,
         "monotonic": true
       }
     },
     {
-      "index": 33,
+      "index": 44,
+      "slug": "ilford_xp2_400",
+      "name": "Ilford XP2 Super 400",
+      "brand": "Ilford",
+      "category": "bw",
+      "process": "C-41 Chromogenic B&W",
+      "iso": 400,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/ilford_xp2_400.png",
+      "lutSize": 33,
+      "pngBytes": 9057,
+      "grain": {
+        "amount": 17,
+        "size": 22,
+        "roughness": 28,
+        "type": "Chromogenic Dye Cloud"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.78,
+        "amplitude": 8,
+        "radius": 0.9,
+        "hue": 0
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2984,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5712,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8131,
+          0.0,
+          0.0
+        ]
+      },
+      "source": "RawTherapee Film Simulation Collection (Ilford XP2 Super)",
+      "license": "CC BY-SA 4.0",
+      "description": "C-41 chromogenic monochrome forming smooth dye clouds instead of metallic silver for creamy highlight latitude.",
+      "telemetry": {
+        "midGrey119": [
+          114.69,
+          114.69,
+          114.69
+        ],
+        "hiGrey179": [
+          183.0,
+          183.0,
+          183.0
+        ],
+        "skinShadow": [
+          110.82,
+          110.82,
+          110.82
+        ],
+        "skinLit": [
+          150.43,
+          150.43,
+          150.43
+        ],
+        "yellowPatch": [
+          159.44,
+          159.44,
+          159.44
+        ],
+        "skinChromaRatio": 0.0,
+        "skinHueGradientDriftDeg": 0.0,
+        "midGreySlopeRatio": 1.0,
+        "max16BitSecondDiff": 8.5e-05,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 45,
       "slug": "kodak_trix_400",
       "name": "Kodak Tri-X 400",
       "brand": "Kodak B&W",
@@ -2008,6 +3586,7 @@
       "process": "B&W Silver",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_trix_400.png",
       "lutSize": 33,
       "pngBytes": 13537,
@@ -2024,43 +3603,140 @@
         "radius": 0.95,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.2788,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5814,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8297,
+          0.0,
+          0.0
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak 400TX Tri-X + Polymax Grade 2)",
       "license": "MIT",
       "description": "Iconic photojournalism silver-halide stock with gritty grain structure and deep D-max blacks.",
       "telemetry": {
         "midGrey119": [
-          120.4,
-          120.4,
-          120.4
+          120.41,
+          120.41,
+          120.41
         ],
         "hiGrey179": [
-          186.7,
-          186.7,
-          186.7
+          186.71,
+          186.71,
+          186.71
         ],
         "skinShadow": [
-          119.7,
-          119.7,
-          119.7
+          119.79,
+          119.79,
+          119.79
         ],
         "skinLit": [
-          155.4,
-          155.4,
-          155.4
+          155.01,
+          155.01,
+          155.01
         ],
         "yellowPatch": [
-          162.7,
-          162.7,
-          162.7
+          162.41,
+          162.41,
+          162.41
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
         "midGreySlopeRatio": 1.0,
+        "max16BitSecondDiff": 0.000491,
         "monotonic": true
       }
     },
     {
-      "index": 34,
+      "index": 46,
+      "slug": "kodak_tmax_100",
+      "name": "Kodak T-Max 100",
+      "brand": "Kodak B&W",
+      "category": "bw",
+      "process": "B&W T-Grain",
+      "iso": 100,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_tmax_100.png",
+      "lutSize": 33,
+      "pngBytes": 8549,
+      "grain": {
+        "amount": 11,
+        "size": 14,
+        "roughness": 24,
+        "type": "Micro Tabular T-Grain"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.82,
+        "amplitude": 5,
+        "radius": 0.75,
+        "hue": 0
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2989,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5622,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8281,
+          0.0,
+          0.0
+        ]
+      },
+      "source": "RawTherapee Film Simulation Collection (Kodak 100TMX T-Max 100)",
+      "license": "CC BY-SA 4.0",
+      "description": "Architectural & landscape tabular-grain monochrome with extreme resolving power and linear highlight scale.",
+      "telemetry": {
+        "midGrey119": [
+          114.29,
+          114.29,
+          114.29
+        ],
+        "hiGrey179": [
+          181.06,
+          181.06,
+          181.06
+        ],
+        "skinShadow": [
+          115.18,
+          115.18,
+          115.18
+        ],
+        "skinLit": [
+          154.58,
+          154.58,
+          154.58
+        ],
+        "yellowPatch": [
+          181.66,
+          181.66,
+          181.66
+        ],
+        "skinChromaRatio": 0.0,
+        "skinHueGradientDriftDeg": 0.0,
+        "midGreySlopeRatio": 1.07,
+        "max16BitSecondDiff": 0.000122,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 47,
       "slug": "kodak_tmax_400",
       "name": "Kodak T-Max 400",
       "brand": "Kodak B&W",
@@ -2068,9 +3744,10 @@
       "process": "B&W T-Grain",
       "iso": 400,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_tmax_400.png",
       "lutSize": 33,
-      "pngBytes": 4050,
+      "pngBytes": 4100,
       "grain": {
         "amount": 20,
         "size": 22,
@@ -2084,43 +3761,140 @@
         "radius": 0.85,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.2499,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5585,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8461,
+          0.0,
+          0.0
+        ]
+      },
       "source": "RawTherapee Film Simulation Collection (Kodak T-Max 400)",
       "license": "CC BY-SA 4.0",
       "description": "Ultra-sharp tabular-grain monochrome with crisp silver highlights and minimal grain clump.",
       "telemetry": {
         "midGrey119": [
-          117.3,
-          117.3,
-          117.3
+          114.22,
+          114.22,
+          114.22
         ],
         "hiGrey179": [
-          187.2,
-          187.2,
-          187.2
+          185.43,
+          185.43,
+          185.43
         ],
         "skinShadow": [
-          108.3,
-          108.3,
-          108.3
+          104.96,
+          104.96,
+          104.96
         ],
         "skinLit": [
-          152.2,
-          152.2,
-          152.2
+          148.99,
+          148.99,
+          148.99
         ],
         "yellowPatch": [
-          182.8,
-          182.8,
-          182.8
+          180.87,
+          180.87,
+          180.87
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 1.1,
+        "midGreySlopeRatio": 1.05,
+        "max16BitSecondDiff": 0.00019,
         "monotonic": true
       }
     },
     {
-      "index": 35,
+      "index": 48,
+      "slug": "kodak_tmax_3200",
+      "name": "Kodak T-Max P3200",
+      "brand": "Kodak B&W",
+      "category": "bw",
+      "process": "B&W Night Push",
+      "iso": 3200,
+      "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
+      "lutPath": "luts/kodak_tmax_3200.png",
+      "lutSize": 33,
+      "pngBytes": 15310,
+      "grain": {
+        "amount": 48,
+        "size": 46,
+        "roughness": 58,
+        "type": "High-Speed T-Grain"
+      },
+      "halation": {
+        "enabled": true,
+        "threshold": 0.68,
+        "amplitude": 14,
+        "radius": 1.1,
+        "hue": 0
+      },
+      "oklabSignature": {
+        "shad": [
+          0.2861,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.543,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8527,
+          0.0,
+          0.0
+        ]
+      },
+      "source": "RawTherapee Film Simulation Collection (Kodak T-Max P3200)",
+      "license": "CC BY-SA 4.0",
+      "description": "Expressive concert & night-street monochrome with dramatic tabular grain texture and open shadow toe.",
+      "telemetry": {
+        "midGrey119": [
+          113.95,
+          113.95,
+          113.95
+        ],
+        "hiGrey179": [
+          196.09,
+          196.09,
+          196.09
+        ],
+        "skinShadow": [
+          121.13,
+          121.13,
+          121.13
+        ],
+        "skinLit": [
+          170.39,
+          170.39,
+          170.39
+        ],
+        "yellowPatch": [
+          207.28,
+          207.28,
+          207.28
+        ],
+        "skinChromaRatio": 0.0,
+        "skinHueGradientDriftDeg": 0.0,
+        "midGreySlopeRatio": 0.92,
+        "max16BitSecondDiff": 0.00023,
+        "monotonic": true
+      }
+    },
+    {
+      "index": 49,
       "slug": "kodak_double_x",
       "name": "Kodak Eastman Double-X 5222",
       "brand": "Kodak B&W",
@@ -2128,6 +3902,7 @@
       "process": "D-96 Cinema B&W",
       "iso": 250,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/kodak_double_x.png",
       "lutSize": 33,
       "pngBytes": 13464,
@@ -2144,43 +3919,61 @@
         "radius": 1.05,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.2675,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5786,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8409,
+          0.0,
+          0.0
+        ]
+      },
       "source": "JanLohse/spectral_film_lut (Kodak 5222 Double-X + Polymax)",
       "license": "MIT",
       "description": "Cinema noir motion picture monochrome with sculpted silver speculars and obsidian shadows.",
       "telemetry": {
         "midGrey119": [
-          120.4,
-          120.4,
-          120.4
+          120.53,
+          120.53,
+          120.53
         ],
         "hiGrey179": [
-          189.7,
-          189.7,
-          189.7
+          189.51,
+          189.51,
+          189.51
         ],
         "skinShadow": [
-          115.5,
-          115.5,
-          115.5
+          115.65,
+          115.65,
+          115.65
         ],
         "skinLit": [
-          153.7,
-          153.7,
-          153.7
+          153.62,
+          153.62,
+          153.62
         ],
         "yellowPatch": [
-          150.8,
-          150.8,
-          150.8
+          150.89,
+          150.89,
+          150.89
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 1.11,
+        "midGreySlopeRatio": 0.99,
+        "max16BitSecondDiff": 0.000351,
         "monotonic": true
       }
     },
     {
-      "index": 36,
+      "index": 50,
       "slug": "fuji_acros_100",
       "name": "Fujifilm Neopan Acros 100 II",
       "brand": "Fujifilm B&W",
@@ -2188,9 +3981,10 @@
       "process": "B&W Ortho-Pan",
       "iso": 100,
       "nativeWBKelvin": 5500,
+      "experimentalFalseColor": false,
       "lutPath": "luts/fuji_acros_100.png",
       "lutSize": 33,
-      "pngBytes": 12018,
+      "pngBytes": 12047,
       "grain": {
         "amount": 12,
         "size": 15,
@@ -2204,38 +3998,56 @@
         "radius": 0.75,
         "hue": 0
       },
+      "oklabSignature": {
+        "shad": [
+          0.287,
+          0.0,
+          0.0
+        ],
+        "mid": [
+          0.5844,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          0.8063,
+          0.0,
+          0.0
+        ]
+      },
       "source": "RawTherapee + JanLohse/spectral_film_lut (Neopan Acros 100)",
       "license": "CC BY-SA 4.0 / MIT",
       "description": "Ultra-fine ortho-panchromatic silver monochrome rendering deep dramatic skies and silky skin greys.",
       "telemetry": {
         "midGrey119": [
-          114.3,
-          114.3,
-          114.3
+          115.03,
+          115.03,
+          115.03
         ],
         "hiGrey179": [
-          178.7,
-          178.7,
-          178.7
+          179.73,
+          179.73,
+          179.73
         ],
         "skinShadow": [
-          113.2,
-          113.2,
-          113.2
+          114.21,
+          114.21,
+          114.21
         ],
         "skinLit": [
-          149.4,
-          149.4,
-          149.4
+          150.3,
+          150.3,
+          150.3
         ],
         "yellowPatch": [
-          170.7,
-          170.7,
-          170.7
+          171.15,
+          171.15,
+          171.15
         ],
         "skinChromaRatio": 0.0,
         "skinHueGradientDriftDeg": 0.0,
-        "midGreySlopeRatio": 0.8,
+        "midGreySlopeRatio": 0.96,
+        "max16BitSecondDiff": 0.000159,
         "monotonic": true
       }
     }
