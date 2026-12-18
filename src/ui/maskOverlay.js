@@ -8,6 +8,7 @@
  */
 
 import { clientXYToImageUv, imageUvToOverlayXY } from './eyedropper.js';
+import { escapeHtml } from './domSafe.js';
 
 export class LocalMaskController {
   constructor(overlayCanvas, engine, store, onToast) {
@@ -104,9 +105,9 @@ export class LocalMaskController {
       row.innerHTML = `
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:0;">
           <input type="checkbox" data-mchk="${idx}" ${m.enabled ? 'checked' : ''} />
-          <span class="stock-name">${m.name}</span>
+          <span class="stock-name">${escapeHtml(m.name)}</span>
         </label>
-        <span class="stock-badge">${m.type.toUpperCase()}</span>
+        <span class="stock-badge">${escapeHtml(m.type.toUpperCase())}</span>
         <button type="button" data-mdel="${idx}" style="padding:1px 5px;font-size:10px;" title="Delete Mask">x</button>
       `;
       row.addEventListener('click', (e) => {

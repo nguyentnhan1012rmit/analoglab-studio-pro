@@ -2,11 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { encodePng16Bit, encodeTiff16Bit, buildZipArchive, crc32 } from '../src/io/exporter.js';
+import {
+  encodePng16Bit,
+  encodeTiff16Bit,
+  applyExportCropBuffer,
+  buildZipArchive,
+  crc32
+} from '../src/io/exporter.js';
 import { tryDecodePng16Bit } from '../src/io/imageLoader.js';
-import { tryDecodeTiffOrDng } from '../src/io/tiff16Codec.js';
+import { tryDecodeTiffOrDng, encodeTiff16BitCompressed } from '../src/io/tiff16Codec.js';
 import { parseExifFromBuffer, formatExifSummary, formatQuartzDate } from '../src/io/metadataExif.js';
-import { parseCubeFile, parseLightroomXmp } from '../src/io/presetIo.js';
+import { parseCubeFile, parseLightroomXmp, parseStudioJsonRecipe } from '../src/io/presetIo.js';
+import { buildLightroomRgbTableXmp, decodeLightroomRgbTable } from '../src/io/xmpRgbTable.js';
 import { StudioStore, createDefaultState, checkIsPureIdentity, bakeAllToneCurvesRgba } from '../src/state/store.js';
 
 const ROOT = process.cwd();
@@ -133,6 +140,85 @@ test('EXIF Camera Metadata Parser & 90s Quartz Date Formatter', () => {
   assert.equal(exif.iso, 400);
   assert.equal(formatExifSummary(exif), 'LEICA M6 TTL · ISO 400');
   assert.equal(formatQuartzDate(exif), "'98 12 10");
+
+  // Fujifilm .RAF binary wrapper around the same embedded JPEG EXIF at offset 0x54 / 0x58
+  const raf = new Uint8Array(1200 + buf.byteLength);
+  'FUJIFILMCCD-RAW 0201'.split('').forEach((c, i) => { raf[i] = c.charCodeAt(0); });
+  const rafDv = new DataView(raf.buffer);
+  const jpgOff = 128;
+  rafDv.setUint32(0x54, jpgOff, false);
+  rafDv.setUint32(0x58, 1040, false);
+  raf.set(b, jpgOff);
+  const rafExif = parseExifFromBuffer(raf.buffer);
+  assert.equal(rafExif?.model, 'M6 TTL');
+});
+
+test('Compressed 16-bit Deflate TIFF, JSON Sanitizer, 32^3 Lightroom RGBTable .XMP & Store Isolation', async () => {
+  // 1. Compressed 16-bit Deflate+Predictor=2 TIFF round-trip + Aspect Gate Crop Float32 preservation
+  const w = 12, h = 6;
+  const src16 = new Float32Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    src16[i * 4] = (i * 511 + 17) / 65535;
+    src16[i * 4 + 1] = 0.42;
+    src16[i * 4 + 2] = 0.77;
+    src16[i * 4 + 3] = 1.0;
+  }
+  const compTiff = await encodeTiff16BitCompressed(src16, w, h);
+  const decComp = await tryDecodeTiffOrDng(compTiff.buffer.slice(compTiff.byteOffset, compTiff.byteOffset + compTiff.byteLength));
+  assert.ok(decComp && decComp.is16Bit && decComp.width === w && decComp.height === h);
+  assert.ok(Math.abs(decComp.floatRgba[4] - src16[4]) <= 1 / 65535, 'Compressed TIFF16 precision drifted');
+
+  const cropped = applyExportCropBuffer(src16, w, h, 1.0);
+  assert.equal(cropped.width, 6);
+  assert.equal(cropped.height, 6);
+  assert.equal(cropped.pixels instanceof Float32Array, true);
+
+  // 2. Prototype-pollution-safe JSON recipe parser
+  const maliciousJson = '{"name":"Safe<script>alert(1)</script>","__proto__":{"polluted":true},"state":{"exposure":1.25,"unknownKey":99,"masks":[{"type":"radial","geom":[0.5,0.5,0.3,0.3],"exposure":0.5}]}}';
+  const parsedJson = parseStudioJsonRecipe(maliciousJson);
+  assert.equal(({}).polluted, undefined, 'Prototype pollution must be blocked');
+  assert.equal(parsedJson.state.exposure, 1.25);
+  assert.equal(parsedJson.state.masks.length, 1);
+
+  // 3. Adobe Lightroom 32^3 crs:RGBTable Creative Profile .XMP encode/decode round-trip
+  const N = 32;
+  const lut32 = new Float32Array(N * N * N * 4);
+  for (let bz = 0; bz < N; bz++) {
+    for (let gy = 0; gy < N; gy++) {
+      for (let rx = 0; rx < N; rx++) {
+        const o = (bz * N * N + gy * N + rx) * 4;
+        lut32[o] = Math.min(1, (rx / (N - 1)) * 0.94 + 0.02);
+        lut32[o + 1] = gy / (N - 1);
+        lut32[o + 2] = Math.min(1, (bz / (N - 1)) * 0.88 + 0.03);
+        lut32[o + 3] = 1.0;
+      }
+    }
+  }
+  const xmpXml = await buildLightroomRgbTableXmp({ profileName: 'Portra Test Profile', lut32Float: lut32, dim: 32 });
+  const tidMatch = xmpXml.match(/crs:RGBTable="([A-F0-9]{32})"/);
+  assert.ok(tidMatch, 'XMP must embed 32-char uppercase MD5 crs:RGBTable');
+  const tableAttrMatch = xmpXml.match(new RegExp(`crs:Table_${tidMatch[1]}="([^"]+)"`));
+  assert.ok(tableAttrMatch, 'XMP must embed crs:Table_<ID>');
+  const decodedTable = await decodeLightroomRgbTable(tableAttrMatch[1]);
+  assert.equal(decodedTable.tid, tidMatch[1]);
+  assert.equal(decodedTable.size, 32);
+  const sampleIdx = (15 * 32 * 32 + 15 * 32 + 15) * 4;
+  assert.ok(Math.abs(decodedTable.lutRgba[sampleIdx] - lut32[sampleIdx]) < 2 / 65535);
+
+  // 4. StudioStore v4.0 fields Pure-Identity & Per-Frame Undo Isolation
+  const store = new StudioStore();
+  assert.equal(checkIsPureIdentity(store.state), true);
+  store.patch({ wrattenFilter: 'red25' }, 'Red 25');
+  assert.equal(store.getState().isPureIdentity, false);
+  store.patch({ masterIntensity: 0 });
+  assert.equal(store.getState().isPureIdentity, true);
+
+  const frameA = store.exportHistoryBundle();
+  store.initFreshHistory(createDefaultState(), 'Frame B');
+  assert.equal(store.canUndo(), false, 'Fresh frame must isolate Undo stack');
+  store.restoreHistoryBundle(frameA);
+  assert.equal(store.state.wrattenFilter, 'red25');
+  assert.equal(store.canUndo(), true);
 });
 
 test('.CUBE parser, .XMP parser, .ZIP archiver & v3.0 Pure-Identity Store with Masks/Lab Chemistry', () => {

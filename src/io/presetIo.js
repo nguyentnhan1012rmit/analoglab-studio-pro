@@ -2,10 +2,18 @@
  * AnalogLab Preset & LUT Importers (.CUBE 3D LUT, Lightroom .XMP, Studio JSON)
  */
 
+import { createDefaultState } from '../state/store.js';
+
+const MAX_CUBE_TEXT_BYTES = 25 * 1024 * 1024;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * Parses an Adobe/DaVinci Resolve .CUBE 3D LUT text file into a Float32Array RGBA volume.
  */
 export function parseCubeFile(text) {
+  if (typeof text !== 'string' || text.length > MAX_CUBE_TEXT_BYTES) {
+    throw new Error('CUBE file exceeds safe size limit (25 MB).');
+  }
   const lines = text.split(/\r?\n/);
   let size = 0;
   let title = 'Custom .CUBE LUT';
@@ -16,7 +24,7 @@ export function parseCubeFile(text) {
     if (!line || line.startsWith('#')) continue;
     if (line.startsWith('TITLE')) {
       const m = line.match(/TITLE\s+"?([^"]+)"?/i);
-      if (m) title = m[1].trim();
+      if (m) title = m[1].trim().slice(0, 120);
       continue;
     }
     if (line.startsWith('LUT_3D_SIZE')) {
@@ -118,5 +126,80 @@ export function parseLightroomXmp(xmlText) {
     patch.hslLum = hslLum;
   }
 
-  return { name, patch };
+  return { name: name.slice(0, 120), patch };
+}
+
+/**
+ * Sanitizes an untrusted JSON recipe object against prototype pollution and bounds violations.
+ */
+export function sanitizeRecipeState(rawObj) {
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
+    throw new Error('Invalid JSON recipe object.');
+  }
+  const candidate = rawObj.state && typeof rawObj.state === 'object' ? rawObj.state : rawObj;
+  const def = createDefaultState();
+  const clean = { ...def };
+
+  for (const key of Object.keys(def)) {
+    if (FORBIDDEN_KEYS.has(key) || !Object.prototype.hasOwnProperty.call(candidate, key)) continue;
+    const val = candidate[key];
+    const defVal = def[key];
+
+    if (typeof defVal === 'boolean') {
+      clean[key] = Boolean(val);
+    } else if (typeof defVal === 'number') {
+      const num = Number(val);
+      if (Number.isFinite(num)) clean[key] = Math.max(-500, Math.min(500, num));
+    } else if (typeof defVal === 'string' || defVal === null) {
+      if (val === null) clean[key] = null;
+      else if (typeof val === 'string') clean[key] = val.slice(0, 120);
+    } else if (Array.isArray(defVal)) {
+      if (key === 'masks' && Array.isArray(val)) {
+        clean.masks = val.slice(0, 4).filter((m) => m && typeof m === 'object').map((m, idx) => ({
+          id: typeof m.id === 'string' ? m.id.slice(0, 40) : `msk_${idx}`,
+          name: typeof m.name === 'string' ? m.name.slice(0, 60) : `Mask ${idx + 1}`,
+          type: ['radial', 'linear', 'luma', 'skin'].includes(m.type) ? m.type : 'radial',
+          enabled: Boolean(m.enabled),
+          geom: Array.isArray(m.geom) && m.geom.length === 4 ? m.geom.map((v) => Math.max(0, Math.min(1, Number(v) || 0.5))) : [0.5, 0.5, 0.34, 0.34],
+          feather: Math.max(0.02, Math.min(1, Number(m.feather) || 0.45)),
+          invert: Boolean(m.invert),
+          exposure: Math.max(-3, Math.min(3, Number(m.exposure) || 0)),
+          temp: Math.max(-100, Math.min(100, Number(m.temp) || 0)),
+          tint: Math.max(-100, Math.min(100, Number(m.tint) || 0)),
+          contrast: Math.max(-100, Math.min(100, Number(m.contrast) || 0)),
+          saturation: Math.max(-100, Math.min(100, Number(m.saturation) || 0)),
+          softness: Math.max(0, Math.min(100, Number(m.softness) || 0)),
+          rangeCenter: Math.max(0, Math.min(1, Number(m.rangeCenter) ?? 0.65)),
+          rangeWidth: Math.max(0.04, Math.min(0.6, Number(m.rangeWidth) ?? 0.25))
+        }));
+      } else if (Array.isArray(val) && val.length === defVal.length && defVal.every((x) => typeof x === 'number')) {
+        clean[key] = val.map((v) => Math.max(-200, Math.min(200, Number(v) || 0)));
+      }
+    } else if (key === 'curvePoints' && val && typeof val === 'object') {
+      const nextCurve = {};
+      for (const ch of ['master', 'r', 'g', 'b']) {
+        const arr = val[ch];
+        if (Array.isArray(arr) && arr.length >= 2) {
+          nextCurve[ch] = arr.slice(0, 16)
+            .filter((pt) => Array.isArray(pt) && pt.length >= 2)
+            .map((pt) => [Math.max(0, Math.min(1, Number(pt[0]) || 0)), Math.max(0, Math.min(1, Number(pt[1]) || 0))]);
+          if (nextCurve[ch].length < 2) nextCurve[ch] = [[0, 0], [1, 1]];
+        } else {
+          nextCurve[ch] = [[0, 0], [1, 1]];
+        }
+      }
+      clean.curvePoints = nextCurve;
+    }
+  }
+  return clean;
+}
+
+export function parseStudioJsonRecipe(jsonText) {
+  if (typeof jsonText !== 'string' || jsonText.length > 2 * 1024 * 1024) {
+    throw new Error('JSON recipe file exceeds safe size limit (2 MB).');
+  }
+  const parsed = JSON.parse(jsonText);
+  const name = (typeof parsed?.name === 'string' && parsed.name.trim()) ? parsed.name.trim().slice(0, 80) : 'Imported JSON Recipe';
+  const state = sanitizeRecipeState(parsed);
+  return { name, state };
 }

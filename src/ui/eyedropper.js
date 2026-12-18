@@ -6,41 +6,77 @@
 
 import { srgbToLinear, linearSrgbToOklab, computeBradfordCatMatrixColMajor } from '../color-science/colorMath.js';
 
+function getBorderMargins(borderStyle) {
+  if (!borderStyle || borderStyle <= 0) return { mx: 0, my: 0, bottomExtra: 0 };
+  if (borderStyle === 1) return { mx: 0.042, my: 0.115, bottomExtra: 0 };
+  if (borderStyle === 2) return { mx: 0.016, my: 0.016, bottomExtra: 0 };
+  if (borderStyle === 3) return { mx: 0.052, my: 0.052, bottomExtra: 0 };
+  if (borderStyle === 4) return { mx: 0.062, my: 0.062, bottomExtra: 0.145 };
+  return { mx: 0.045, my: 0.045, bottomExtra: 0 };
+}
+
 /**
  * Maps client pointer coordinates on #glCanvas to exact [0..1] image UV (top-left = 0,0; bottom-right = 1,1),
- * inverting PresentPass aspect-fit, 1.064 surround margin, pan, and zoom!
+ * inverting PresentPass aspect-fit, 3-pane (2 vs 3 cols), borderStyle inner margins, gateAspect crop, pan, and zoom!
  */
 export function clientXYToImageUv(canvas, engine, state, clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   let vx = (clientX - rect.left) / Math.max(1, rect.width);
   let vy = 1.0 - (clientY - rect.top) / Math.max(1, rect.height); // GL bottom-up
 
+  let paneSizeW = rect.width;
+  let paneSizeH = rect.height;
   if (state.viewMode === 'compare3') {
-    // Middle pane [1/3 .. 2/3] is the active graded pane
-    vx = (vx - 1 / 3) * 3.0;
-  }
-
-  const canvasAspect = (rect.width * ( state.viewMode === 'compare3' ? 1 / 3 : 1 )) / Math.max(1, rect.height);
-  const imgAspect = state.gateAspect > 0.01 ? state.gateAspect : (engine.imageW / Math.max(1, engine.imageH));
-
-  let px = (vx - 0.5) / engine.zoom - engine.panX;
-  let py = (vy - 0.5) / engine.zoom - engine.panY;
-
-  if (canvasAspect > imgAspect) {
-    px *= canvasAspect / imgAspect;
+    const cols = engine.hasRefTex ? 3.0 : 2.0;
+    const gap = 0.010 * cols;
+    // Column 1 (middle/right depending on cols) is graded
+    const localX = vx * cols - 1.0;
+    vx = (localX - gap) / (1.0 - 2.0 * gap);
+    vy = (vy - 0.04) / 0.92;
+    paneSizeW = rect.width / cols * (1.0 - 2.0 * gap);
+    paneSizeH = rect.height * 0.92;
   } else {
-    py *= imgAspect / canvasAspect;
+    vx = (vx - 0.03) / 0.94;
+    vy = (vy - 0.03) / 0.94;
+    paneSizeW = rect.width * 0.94;
+    paneSizeH = rect.height * 0.94;
   }
 
-  px *= 1.064;
-  py *= 1.064;
+  const paneAspect = paneSizeW / Math.max(1, paneSizeH);
+  const rawAspect = engine.imageW / Math.max(1, engine.imageH);
+  const effAspect = (!state.moduleBypass?.crop && state.gateAspect > 0.01) ? state.gateAspect : rawAspect;
 
-  const u = px + 0.5;
-  const vTopDown = 1.0 - (py + 0.5);
+  const scaleX = paneAspect > effAspect ? (paneAspect / effAspect) : 1.0;
+  const scaleY = paneAspect > effAspect ? 1.0 : (effAspect / paneAspect);
+
+  let uvX = (vx - 0.5) * scaleX / Math.max(0.1, engine.zoom) - engine.panX + 0.5;
+  let uvY = (vy - 0.5) * scaleY / Math.max(0.1, engine.zoom) - engine.panY + 0.5;
+
+  // Unwrap borderStyle margin if active
+  const borderStyle = state.moduleBypass?.crop ? 0 : (state.borderStyle || 0);
+  if (borderStyle > 0) {
+    const { mx, my, bottomExtra } = getBorderMargins(borderStyle);
+    const minX = mx, minY = my + bottomExtra;
+    const spanX = Math.max(0.001, 1.0 - 2 * mx);
+    const spanY = Math.max(0.001, 1.0 - 2 * my - bottomExtra);
+    uvX = (uvX - minX) / spanX;
+    uvY = (uvY - minY) / spanY;
+  }
+
+  // Unwrap gateAspect center crop
+  if (!state.moduleBypass?.crop && state.gateAspect > 0.01) {
+    if (rawAspect > state.gateAspect) {
+      uvX = (uvX - 0.5) * (state.gateAspect / rawAspect) + 0.5;
+    } else {
+      uvY = (uvY - 0.5) * (rawAspect / state.gateAspect) + 0.5;
+    }
+  }
+
+  const vTopDown = 1.0 - uvY;
   return {
-    u,
+    u: uvX,
     v: vTopDown,
-    inside: u >= 0 && u <= 1 && vTopDown >= 0 && vTopDown <= 1
+    inside: uvX >= 0 && uvX <= 1 && vTopDown >= 0 && vTopDown <= 1
   };
 }
 
@@ -50,23 +86,52 @@ export function clientXYToImageUv(canvas, engine, state, clientX, clientY) {
 export function imageUvToOverlayXY(overlayCanvas, engine, state, u, vTopDown) {
   const w = overlayCanvas.width;
   const h = overlayCanvas.height;
-  const paneScale = state.viewMode === 'compare3' ? (1 / 3) : 1;
-  const canvasAspect = (w * paneScale) / Math.max(1, h);
-  const imgAspect = state.gateAspect > 0.01 ? state.gateAspect : (engine.imageW / Math.max(1, engine.imageH));
+  let uvX = u;
+  let uvY = 1.0 - vTopDown;
 
-  let px = (u - 0.5) / 1.064;
-  let py = ((1.0 - vTopDown) - 0.5) / 1.064;
-
-  if (canvasAspect > imgAspect) {
-    px /= canvasAspect / imgAspect;
-  } else {
-    py /= imgAspect / canvasAspect;
+  const rawAspect = engine.imageW / Math.max(1, engine.imageH);
+  const effAspect = (!state.moduleBypass?.crop && state.gateAspect > 0.01) ? state.gateAspect : rawAspect;
+  if (!state.moduleBypass?.crop && state.gateAspect > 0.01) {
+    if (rawAspect > state.gateAspect) {
+      uvX = (uvX - 0.5) / (state.gateAspect / rawAspect) + 0.5;
+    } else {
+      uvY = (uvY - 0.5) / (rawAspect / state.gateAspect) + 0.5;
+    }
   }
 
-  let vx = (px + engine.panX) * engine.zoom + 0.5;
-  const vy = (py + engine.panY) * engine.zoom + 0.5;
+  const borderStyle = state.moduleBypass?.crop ? 0 : (state.borderStyle || 0);
+  if (borderStyle > 0) {
+    const { mx, my, bottomExtra } = getBorderMargins(borderStyle);
+    const minX = mx, minY = my + bottomExtra;
+    const spanX = Math.max(0.001, 1.0 - 2 * mx);
+    const spanY = Math.max(0.001, 1.0 - 2 * my - bottomExtra);
+    uvX = minX + uvX * spanX;
+    uvY = minY + uvY * spanY;
+  }
+
+  let paneSizeW = w * 0.94;
+  let paneSizeH = h * 0.94;
+  const cols = engine.hasRefTex ? 3.0 : 2.0;
+  const gap = 0.010 * cols;
   if (state.viewMode === 'compare3') {
-    vx = 1 / 3 + vx / 3;
+    paneSizeW = w / cols * (1.0 - 2.0 * gap);
+    paneSizeH = h * 0.92;
+  }
+  const paneAspect = paneSizeW / Math.max(1, paneSizeH);
+  const scaleX = paneAspect > effAspect ? (paneAspect / effAspect) : 1.0;
+  const scaleY = paneAspect > effAspect ? 1.0 : (effAspect / paneAspect);
+
+  const px = ((uvX - 0.5 + engine.panX) * engine.zoom) / scaleX + 0.5;
+  const py = ((uvY - 0.5 + engine.panY) * engine.zoom) / scaleY + 0.5;
+
+  let vx, vy;
+  if (state.viewMode === 'compare3') {
+    const localX = gap + px * (1.0 - 2.0 * gap);
+    vx = (1.0 + localX) / cols;
+    vy = 0.04 + py * 0.92;
+  } else {
+    vx = 0.03 + px * 0.94;
+    vy = 0.03 + py * 0.94;
   }
 
   return [vx * w, (1.0 - vy) * h];

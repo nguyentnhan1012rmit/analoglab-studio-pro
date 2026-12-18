@@ -3,6 +3,8 @@
  * Fuzzy searches all 37 Analog Stocks, 10 Fuji X-T6 Simulations, 10 Recipes, View Modes & Exports.
  */
 
+import { escapeHtml } from './domSafe.js';
+
 export class CommandPalette {
   constructor(backdropEl, inputEl, resultsEl, getCommands) {
     this.backdrop = backdropEl;
@@ -64,7 +66,7 @@ export class CommandPalette {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cmd-item' + (idx === this.selectedIdx ? ' selected' : '');
-      btn.innerHTML = `<span>${cmd.title}</span><span class="cmd-group">${cmd.group}</span>`;
+      btn.innerHTML = `<span>${escapeHtml(cmd.title)}</span><span class="cmd-group">${escapeHtml(cmd.group)}</span>`;
       btn.addEventListener('click', () => {
         this.close();
         cmd.run();

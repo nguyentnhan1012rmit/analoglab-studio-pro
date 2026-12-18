@@ -71,7 +71,7 @@ function parseTiffExifBlock(dv, bytes, tiffBase) {
 }
 
 /**
- * Extracts camera EXIF metadata from JPEG, TIFF, or DNG binary ArrayBuffers.
+ * Extracts camera EXIF metadata from JPEG, TIFF, DNG, or Fujifilm .RAF binary ArrayBuffers.
  */
 export function parseExifFromBuffer(arrayBuffer) {
   if (!arrayBuffer || arrayBuffer.byteLength < 16) return null;
@@ -84,14 +84,23 @@ export function parseExifFromBuffer(arrayBuffer) {
     return parseTiffExifBlock(dv, bytes, 0);
   }
 
-  // 2. JPEG SOI (0xFFD8) -> scan APP1 (0xFFE1) "Exif\0\0"
+  // 2. Fujifilm .RAF container ("FUJIFILMCCD-RAW ") -> embedded JPEG at 0x54 / 0x58
+  if (bytes.length >= 128 && readAscii(bytes, 0, 15) === 'FUJIFILMCCD-RAW') {
+    const jpgOff = dv.getUint32(0x54, false);
+    const jpgLen = dv.getUint32(0x58, false);
+    if (jpgOff > 0 && jpgLen > 1024 && jpgOff + jpgLen <= bytes.length) {
+      return parseExifFromBuffer(arrayBuffer.slice(jpgOff, jpgOff + jpgLen));
+    }
+  }
+
+  // 3. JPEG SOI (0xFFD8) -> scan APP1 (0xFFE1) "Exif\0\0"
   if (bytes[0] === 0xFF && bytes[1] === 0xD8) {
     let pos = 2;
     while (pos + 4 < bytes.length && bytes[pos] === 0xFF) {
       const marker = bytes[pos + 1];
       if (marker === 0xDA || marker === 0xD9) break; // SOS or EOI
       const segLen = dv.getUint16(pos + 2, false);
-      if (segLen < 2) break;
+      if (segLen < 2 || pos + 2 + segLen > bytes.length) break;
       if (marker === 0xE1 && pos + 10 < bytes.length && readAscii(bytes, pos + 4, 4) === 'Exif') {
         return parseTiffExifBlock(dv, bytes, pos + 10);
       }
@@ -99,6 +108,72 @@ export function parseExifFromBuffer(arrayBuffer) {
     }
   }
   return null;
+}
+
+/**
+ * Extracts raw APP1 (Exif) and APP2 (ICC_PROFILE) JPEG segments for export preservation,
+ * normalizing EXIF Orientation tag (0x0112) to 1 so viewers do not double-rotate already upright pixels.
+ */
+export function extractJpegSegments(arrayBuffer) {
+  if (!arrayBuffer || arrayBuffer.byteLength < 16) return null;
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) return null;
+  const dv = new DataView(arrayBuffer);
+  const segs = [];
+  let pos = 2;
+  while (pos + 4 < bytes.length && bytes[pos] === 0xFF && segs.length < 32) {
+    const marker = bytes[pos + 1];
+    if (marker === 0xDA || marker === 0xD9) break;
+    const segLen = dv.getUint16(pos + 2, false);
+    if (segLen < 2 || pos + 2 + segLen > bytes.length) break;
+    if (marker === 0xE1 && readAscii(bytes, pos + 4, 4) === 'Exif') {
+      const copy = bytes.slice(pos, pos + 2 + segLen);
+      normalizeApp1Orientation(copy);
+      segs.push(copy);
+    } else if (marker === 0xE2 && readAscii(bytes, pos + 4, 11) === 'ICC_PROFILE') {
+      segs.push(bytes.slice(pos, pos + 2 + segLen));
+    }
+    pos += 2 + segLen;
+  }
+  return segs.length > 0 ? segs : null;
+}
+
+function normalizeApp1Orientation(seg) {
+  if (seg.length < 20) return;
+  const tiffBase = 10;
+  const le = seg[tiffBase] === 0x49 && seg[tiffBase + 1] === 0x49;
+  const be = seg[tiffBase] === 0x4D && seg[tiffBase + 1] === 0x4D;
+  if (!le && !be) return;
+  const dv = new DataView(seg.buffer, seg.byteOffset, seg.byteLength);
+  const ifdAbs = tiffBase + dv.getUint32(tiffBase + 4, le);
+  if (ifdAbs + 2 > seg.length) return;
+  const count = dv.getUint16(ifdAbs, le);
+  for (let i = 0; i < Math.min(count, 256); i++) {
+    const eOff = ifdAbs + 2 + i * 12;
+    if (eOff + 12 > seg.length) break;
+    if (dv.getUint16(eOff, le) === 0x0112 && dv.getUint16(eOff + 2, le) === 3) {
+      dv.setUint16(eOff + 8, 1, le);
+      break;
+    }
+  }
+}
+
+export async function injectJpegSegments(blob, segments) {
+  if (!blob || !segments || segments.length === 0) return blob;
+  const orig = new Uint8Array(await blob.arrayBuffer());
+  if (orig.length < 4 || orig[0] !== 0xFF || orig[1] !== 0xD8) return blob;
+  let extraBytes = 0;
+  for (const s of segments) extraBytes += s.length;
+  const out = new Uint8Array(orig.length + extraBytes);
+  out[0] = 0xFF;
+  out[1] = 0xD8;
+  let pos = 2;
+  for (const s of segments) {
+    out.set(s, pos);
+    pos += s.length;
+  }
+  out.set(orig.subarray(2), pos);
+  return new Blob([out], { type: 'image/jpeg' });
 }
 
 export function formatShutterSpeed(sec) {

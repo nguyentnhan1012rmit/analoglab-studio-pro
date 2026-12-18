@@ -93,6 +93,13 @@ export const LAB_SCANNERS = {
 /**
  * Recommends the physically authentic default scanner/paper pairing for a film stock.
  */
+export const BW_DEVELOPERS = {
+  none:    { id: 'none',    gammaMult: 1.00, toeShift: 0.000, grainAmp: 1.00, grainSizeOff: 0.0,  clarityBoost: 0.00 },
+  d76:     { id: 'd76',     gammaMult: 1.03, toeShift: 0.004, grainAmp: 0.90, grainSizeOff: -4.0, clarityBoost: 0.04 },
+  hc110:   { id: 'hc110',   gammaMult: 1.13, toeShift: -0.003, grainAmp: 1.06, grainSizeOff: 2.0, clarityBoost: 0.08 },
+  rodinal: { id: 'rodinal', gammaMult: 1.08, toeShift: 0.001, grainAmp: 1.20, grainSizeOff: 6.0,  clarityBoost: 0.18 }
+};
+
 export function getRecommendedScannerForStock(stock) {
   if (!stock) return 'bypass';
   if (stock.category === 'bw') return 'ilford_mg';
@@ -104,14 +111,16 @@ export function getRecommendedScannerForStock(stock) {
 }
 
 /**
- * Computes physical Push/Pull development & Lab Scanner shader parameters.
+ * Computes physical Push/Pull development, B&W Developer & Lab Scanner shader parameters.
  * pushPullEv: -2.0 (Pull 2 stops: softer contrast, finer grain, open shadows)
  *          to +3.0 (Push 3 stops: steeper gamma, warm-magenta/cyan base fog crossover, coarser grain clump)
  */
 export function computeLabChemistryUniforms(state) {
-  const calibAuthentic = state.calibMode === 'authentic';
+  const bypassChem = Boolean(state.moduleBypass?.chemistry);
+  const calibAuthentic = !bypassChem && state.calibMode === 'authentic';
   const prof = LAB_SCANNERS[state.scannerProfile] || LAB_SCANNERS.bypass;
-  const pp = Math.max(-2.0, Math.min(3.0, Number(state.pushPullEv) || 0.0));
+  const dev = bypassChem ? BW_DEVELOPERS.none : (BW_DEVELOPERS[state.bwDeveloper] || BW_DEVELOPERS.none);
+  const pp = bypassChem ? 0.0 : Math.max(-2.0, Math.min(3.0, Number(state.pushPullEv) || 0.0));
 
   // Push development increases H&D gamma slope (~13% per stop); Pull lowers gamma (~11% per stop)
   const pushGammaMult = pp >= 0 ? (1.0 + pp * 0.13) : (1.0 + pp * 0.10);
@@ -120,14 +129,14 @@ export function computeLabChemistryUniforms(state) {
   const pushFogAB = pp > 0 ? [pp * 0.0028, -pp * 0.0036] : [0.0, 0.0];
 
   // Grain amplification from prolonged developer immersion (Push) or fine-grain solvent effect (Pull)
-  const grainAmpMult = pp >= 0 ? (1.0 + pp * 0.22) : Math.max(0.65, 1.0 + pp * 0.14);
-  const grainSizeOffset = pp * 4.5;
+  const grainAmpMult = (pp >= 0 ? (1.0 + pp * 0.22) : Math.max(0.65, 1.0 + pp * 0.14)) * dev.grainAmp;
+  const grainSizeOffset = pp * 4.5 + dev.grainSizeOff;
 
   const activeAuthenticity = calibAuthentic ? 1.0 : 0.0;
 
   return {
-    gammaMult: pushGammaMult * (1.0 + prof.contrastDelta * (calibAuthentic ? 1.0 : 0.45)),
-    toeFloor: prof.toeFloor * activeAuthenticity + pushFogLift,
+    gammaMult: pushGammaMult * dev.gammaMult * (1.0 + prof.contrastDelta * (calibAuthentic ? 1.0 : 0.45)),
+    toeFloor: Math.max(0, prof.toeFloor * activeAuthenticity + pushFogLift + dev.toeShift),
     shoulderCeil: 1.0 - (1.0 - prof.shoulderCeil) * activeAuthenticity,
     dMinRgb: calibAuthentic ? prof.dMinRgb : [1.0, 1.0, 1.0],
     shadowTintAB: [
@@ -140,6 +149,7 @@ export function computeLabChemistryUniforms(state) {
     ],
     chromaScale: prof.chromaScale === 0 ? 0.0 : (1.0 + (prof.chromaScale - 1.0) * activeAuthenticity),
     grainAmpMult,
-    grainSizeOffset
+    grainSizeOffset,
+    devClarityBoost: dev.clarityBoost
   };
 }

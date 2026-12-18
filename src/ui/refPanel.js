@@ -16,6 +16,7 @@ import {
 } from '../color-science/stockRecommender.js';
 import { loadImageFile } from '../io/imageLoader.js';
 import { triggerDownloadBlob } from '../io/exporter.js';
+import { escapeHtml } from './domSafe.js';
 
 export class RefPanelController {
   constructor(engine, store, getActiveFrame, getManifest, onToast) {
@@ -260,10 +261,10 @@ export class RefPanelController {
       btn.className = 'stock-row';
       btn.innerHTML = `
         <div class="stock-row-left">
-          <span class="stock-name">${r.name}</span>
-          <span class="stock-meta">${r.matchPct}% Base Affinity · dE00 ${r.deltaE00}</span>
+          <span class="stock-name">${escapeHtml(r.name)}</span>
+          <span class="stock-meta">${escapeHtml(r.matchPct)}% Base Affinity · dE00 ${escapeHtml(r.deltaE00)}</span>
         </div>
-        <span class="stock-badge featured">${r.badge}</span>
+        <span class="stock-badge featured">${escapeHtml(r.badge)}</span>
       `;
       btn.addEventListener('click', () => {
         const stockObj = stocks[r.stockIndex];

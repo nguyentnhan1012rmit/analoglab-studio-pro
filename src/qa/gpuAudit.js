@@ -21,10 +21,11 @@ import { applyLut3DToRgbaBuffer } from '../color-science/stockRecommender.js';
 import { encodePng16Bit, encodeTiff16Bit } from '../io/exporter.js';
 import { tryDecodeTiffOrDng } from '../io/tiff16Codec.js';
 import { parseCubeFile } from '../io/presetIo.js';
+import { buildLightroomRgbTableXmp } from '../io/xmpRgbTable.js';
 
 export function attachQaBridge(app) {
   window.__ANALOGLAB_QA__ = {
-    version: '3.0.0',
+    version: '4.0.0',
     app,
     engine: app.engine,
     store: app.store,
@@ -32,7 +33,7 @@ export function attachQaBridge(app) {
     FujiSim: FujiSimulationEngine,
 
     async runFullGpuAudit() {
-      const results = { version: '3.0.0', passed: true, checks: {} };
+      const results = { version: '4.0.0', passed: true, checks: {} };
       const saved = JSON.parse(JSON.stringify(app.store.state));
 
       // 1. Pure Identity Reset check
@@ -256,6 +257,43 @@ export function attachQaBridge(app) {
         viCount: viMatches.length,
         emojiCount: emojiMatches.length,
         pass: viMatches.length === 0 && emojiMatches.length === 0
+      };
+
+      // 11. Display-P3 D65 Neutral Preservation, Master Intensity 0% & Wratten Red #25 GPU Physics
+      app.store.reset(false);
+      app.store.patch({ colorSpace: 'display-p3' });
+      const p3Neut = app.engine.evaluateSrgbPatchesOnGpu([[128, 128, 128], [210, 210, 210]], app.store.getState());
+      const p3NeutralErr = Math.max(
+        Math.abs(p3Neut[0][0] - p3Neut[0][1]),
+        Math.abs(p3Neut[0][0] - p3Neut[0][2]),
+        Math.abs(p3Neut[1][0] - p3Neut[1][2])
+      );
+      app.store.patch({ colorSpace: 'srgb', wrattenFilter: 'red25' });
+      const wrOut = app.engine.evaluateSrgbPatchesOnGpu([[98, 122, 157]], app.store.getState())[0];
+      const wrattenSkyDarkened = wrOut[0] < 130 && Math.abs(wrOut[0] - wrOut[2]) <= 1.2;
+      app.store.patch({ masterIntensity: 0 });
+      const miZeroOut = app.engine.evaluateSrgbPatchesOnGpu([[98, 122, 157]], app.store.getState())[0];
+      const masterZeroBypassed = Math.abs(miZeroOut[0] - 98) <= 1.0 && Math.abs(miZeroOut[2] - 157) <= 1.0;
+
+      results.checks.displayP3AndDarkroomPhysics = {
+        p3NeutralErr: Number(p3NeutralErr.toFixed(3)),
+        wrattenSkyDarkened,
+        masterZeroBypassed,
+        pass: p3NeutralErr <= 1.0 && wrattenSkyDarkened && masterZeroBypassed
+      };
+
+      // 12. Dual UI Mode (Simple / Pro) DOM & 32^3 Lightroom RGBTable Profile Interop
+      const hasSimpleToggle = Boolean(document.getElementById('btnModeSimple') && document.getElementById('btnModePro'));
+      const hasModDots = document.querySelectorAll('#proModulesScroll .mod-dot').length >= 7;
+      const cube32Str = app.engine.bakeActiveCubeLut(app.store.getState(), 32);
+      const parsed32 = parseCubeFile(cube32Str);
+      const xmpProfile = await buildLightroomRgbTableXmp({ profileName: 'QA Profile', lut32Float: parsed32.floatRgba, dim: 32 });
+      const hasRgbTable = /crs:RGBTable="[A-F0-9]{32}"/.test(xmpProfile);
+      results.checks.dualUiAndXmpProfile = {
+        hasSimpleToggle,
+        modDotCount: document.querySelectorAll('#proModulesScroll .mod-dot').length,
+        hasRgbTable,
+        pass: hasSimpleToggle && hasModDots && hasRgbTable
       };
 
       for (const k of Object.keys(results.checks)) {

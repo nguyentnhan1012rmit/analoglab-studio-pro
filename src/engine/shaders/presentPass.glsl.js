@@ -23,6 +23,7 @@ uniform sampler2D u_refTex;
 uniform sampler2D u_snapshotTex;
 
 uniform int   u_sourceIsLinear;
+uniform int   u_outputGamut;     // 0 = sRGB, 1 = Display-P3
 uniform int   u_viewMode;
 uniform int   u_hasRefTex;
 uniform int   u_useSnapshotLeft; // 1 = Split-Wipe compares Snapshot A (left) vs Active B (right)!
@@ -43,7 +44,8 @@ vec3 sampleLeftSourceSrgb(vec2 uv) {
     return texture(u_snapshotTex, uv).rgb;
   }
   vec3 c = texture(u_originalTex, uv).rgb;
-  return (u_sourceIsLinear == 1) ? linearToSrgb(c) : c;
+  vec3 lin = (u_sourceIsLinear == 1) ? max(c, vec3(0.0)) : srgbToLinear(c);
+  return encodeOutputColor(lin, u_outputGamut);
 }
 
 vec3 applyFalseColorZoneMap(vec3 srgb) {
@@ -162,7 +164,11 @@ void main() {
         fragColor = vec4(u_matteColor, 1.0);
         return;
       }
-      fragColor = vec4(texture(u_refTex, rUv).rgb, 1.0);
+      vec3 refSrgb = texture(u_refTex, rUv).rgb;
+      if (u_outputGamut == 1) {
+        refSrgb = encodeOutputColor(srgbToLinear(refSrgb), 1);
+      }
+      fragColor = vec4(refSrgb, 1.0);
       return;
     }
 

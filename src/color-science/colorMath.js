@@ -49,6 +49,23 @@ export function oklabToLinearSrgb(L, a, b) {
   ];
 }
 
+// Exact D65 Linear sRGB <-> Linear Display-P3 matrices (row sums = 1.0, exact R=G=B neutral identity)
+export function linearSrgbToLinearP3(r, g, b) {
+  return [
+    0.82246197 * r + 0.17753803 * g,
+    0.03319420 * r + 0.96680580 * g,
+    0.01708263 * r + 0.07239744 * g + 0.91051993 * b
+  ];
+}
+
+export function linearP3ToLinearSrgb(r, g, b) {
+  return [
+    1.22494018 * r - 0.22494018 * g,
+    -0.04205695 * r + 1.04205695 * g,
+    -0.01963755 * r - 0.07863604 * g + 1.09827359 * b
+  ];
+}
+
 /**
  * Computes exact CIE Planckian/Daylight chromaticity (x, y) for correlated color temperature (K)
  * and Duv green-magenta tint shift, then returns a 3x3 Linear-sRGB Bradford CAT matrix.

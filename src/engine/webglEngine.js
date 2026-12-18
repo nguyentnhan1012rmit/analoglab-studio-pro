@@ -87,6 +87,7 @@ export class WebGLFilmEngine {
     this.is16BitLutLoaded = false;
 
     this.fbos = {};
+    this.auxPreFbo = null;
     this.workW = 0;
     this.workH = 0;
     this.maxInteractiveDim = 2048;
@@ -182,6 +183,20 @@ export class WebGLFilmEngine {
     if (!obj) return;
     this.gl.deleteFramebuffer(obj.fbo);
     this.gl.deleteTexture(obj.tex);
+  }
+
+  setInteractiveResolutionCap(px = 2048) {
+    const clean = Math.max(800, Math.min(4096, Number(px) || 2048));
+    this.maxInteractiveDim = clean;
+  }
+
+  _ensureAuxPreFbo(w, h) {
+    if (this.auxPreFbo && this.auxPreFbo.w === w && this.auxPreFbo.h === h) {
+      return this.auxPreFbo;
+    }
+    if (this.auxPreFbo) this._destroyFbo(this.auxPreFbo);
+    this.auxPreFbo = this._createFbo(w, h, true);
+    return this.auxPreFbo;
   }
 
   _ensureWorkFbos(w, h) {
@@ -508,6 +523,7 @@ export class WebGLFilmEngine {
     const pureBypass = Boolean(state.bypass || (!isCubeBake && state.isPureIdentity));
     const globalW = fullImageW || w;
     const globalH = fullImageH || h;
+    const mb = state.moduleBypass || {};
 
     if (state.filmMode === 'analog' && state.filmEnabled) {
       this.activateAnalogStock(state.analogStockIndex);
@@ -518,8 +534,11 @@ export class WebGLFilmEngine {
     const labChem = computeLabChemistryUniforms(state);
     const gatePhys = computePhysicalGateUniforms(state.gateFormatId || 'full35', this.imageW, this.imageH, globalW, globalH);
 
-    // --- PASS 1: Pre-Pass + Local Masks + Straighten ---
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.pre.fbo);
+    // Use dedicated auxPreFbo for LUT bakes, H&D patches & live ribbon thumbnails so the 12 full-res FBOs never thrash!
+    const preTarget = isCubeBake ? this._ensureAuxPreFbo(w, h) : this.fbos.pre;
+
+    // --- PASS 1: Pre-Pass + Local Masks + Straighten + Linear Flash/Wratten Optics ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, preTarget.fbo);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.progPre);
     gl.activeTexture(gl.TEXTURE0);
@@ -528,31 +547,43 @@ export class WebGLFilmEngine {
     gl.uniform4fv(this._uLoc(this.progPre, 'u_uvRegion'), uvRegion);
 
     const imgAspect = this.imageW / Math.max(1, this.imageH);
-    const rotRad = (!isCubeBake && state.rotateDeg) ? (state.rotateDeg * Math.PI / 180) : 0.0;
+    const rotRad = (!isCubeBake && !mb.crop && state.rotateDeg) ? (state.rotateDeg * Math.PI / 180) : 0.0;
+    const rotZoom = this._computeStraightenZoom(rotRad, imgAspect);
     gl.uniform2f(this._uLoc(this.progPre, 'u_imageAspectVec'), imgAspect, 1.0);
     gl.uniform1f(this._uLoc(this.progPre, 'u_rotateRad'), rotRad);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_rotateZoom'), this._computeStraightenZoom(rotRad, imgAspect));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_rotateZoom'), rotZoom);
 
     gl.uniform1i(this._uLoc(this.progPre, 'u_sourceIsLinear'), srcIsLinear ? 1 : 0);
     gl.uniform1i(this._uLoc(this.progPre, 'u_bypass'), pureBypass ? 1 : 0);
-    gl.uniform1i(this._uLoc(this.progPre, 'u_negInvert'), state.negInvert ? 1 : 0);
+    gl.uniform1i(this._uLoc(this.progPre, 'u_isCubeBake'), isCubeBake ? 1 : 0);
+
+    const basicOff = Boolean(mb.basic);
+    gl.uniform1i(this._uLoc(this.progPre, 'u_negInvert'), (!basicOff && state.negInvert) ? 1 : 0);
     gl.uniform3fv(this._uLoc(this.progPre, 'u_negBaseRgb'), state.negBaseRgb || [0.78, 0.44, 0.24]);
 
     const fujiR = state.filmMode === 'fuji' ? state.fujiWbShiftR : 0;
     const fujiB = state.filmMode === 'fuji' ? state.fujiWbShiftB : 0;
-    const catMat = computeBradfordCatMatrixColMajor(state.temp, state.tint, fujiR, fujiB);
+    const catMat = computeBradfordCatMatrixColMajor(basicOff ? 0 : state.temp, basicOff ? 0 : state.tint, fujiR, fujiB);
     gl.uniformMatrix3fv(this._uLoc(this.progPre, 'u_bradfordCat'), false, catMat);
 
-    gl.uniform1f(this._uLoc(this.progPre, 'u_exposureEV'), state.exposure);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_highlights'), state.highlights / 100);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_shadows'), state.shadows / 100);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_whites'), state.whites / 100);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_blacks'), state.blacks / 100);
-    gl.uniform1f(this._uLoc(this.progPre, 'u_hiReconstruct'), state.hiReconstruct / 100);
+    gl.uniform1f(this._uLoc(this.progPre, 'u_exposureEV'), basicOff ? 0 : state.exposure);
+    gl.uniform1f(this._uLoc(this.progPre, 'u_highlights'), basicOff ? 0 : (state.highlights / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_shadows'), basicOff ? 0 : (state.shadows / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_whites'), basicOff ? 0 : (state.whites / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_blacks'), basicOff ? 0 : (state.blacks / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_hiReconstruct'), basicOff ? 0 : (state.hiReconstruct / 100));
     gl.uniform1f(this._uLoc(this.progPre, 'u_drMode'), state.filmMode === 'fuji' ? state.fujiDr : 100);
 
+    const chemOff = Boolean(mb.chemistry);
+    const wrattenMap = { none: 0, yellow8: 1, orange16: 2, red25: 3, green58: 4, blue47: 5 };
+    gl.uniform1i(this._uLoc(this.progPre, 'u_wrattenMode'), chemOff ? 0 : (wrattenMap[state.wrattenFilter] || 0));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_preFlash'), chemOff ? 0 : ((state.preFlash || 0) / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_portraitFill'), chemOff ? 0 : ((state.portraitFill || 0) / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_xenonFlash'), chemOff ? 0 : ((state.xenonFlash || 0) / 100));
+    gl.uniform1f(this._uLoc(this.progPre, 'u_flashWarmth'), chemOff ? 0 : ((state.flashWarmth || 0) / 100));
+
     // Upload up to 4 active Local Darkroom Masks
-    const activeMasks = (!isCubeBake && Array.isArray(state.masks))
+    const activeMasks = (!isCubeBake && !mb.masks && Array.isArray(state.masks))
       ? state.masks.filter((m) => m && m.enabled).slice(0, 4)
       : [];
     gl.uniform1i(this._uLoc(this.progPre, 'u_maskCount'), activeMasks.length);
@@ -580,12 +611,14 @@ export class WebGLFilmEngine {
     this._drawFullscreen();
 
     // --- PASS 2: 5-Level Multi-Mip Optical Pyramid (Halation + Bloom + Pro-Mist + DIR Clarity) ---
-    const scatterOn = !pureBypass && !isCubeBake && (
+    const opticsOff = Boolean(mb.optics);
+    const effDirClarity = (basicOff ? 0 : (state.dirClarity || 0)) + (labChem.devClarityBoost || 0) * 100;
+    const scatterOn = !pureBypass && !isCubeBake && !opticsOff && (
       (state.halEnabled && state.halAmp > 0) ||
       (state.bloomEnabled && state.bloomAmp > 0) ||
       ((state.proMist || 0) > 0)
     );
-    const clarityOn = !pureBypass && !isCubeBake && Math.abs(state.dirClarity || 0) > 0.5;
+    const clarityOn = !pureBypass && !isCubeBake && Math.abs(effDirClarity) > 0.5;
 
     if (scatterOn || clarityOn) {
       const m1A = this.fbos.mip1A;
@@ -593,16 +626,15 @@ export class WebGLFilmEngine {
       gl.viewport(0, 0, m1A.w, m1A.h);
       gl.useProgram(this.progHalExtract);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.fbos.pre.tex);
+      gl.bindTexture(gl.TEXTURE_2D, preTarget.tex);
       gl.uniform1i(this._uLoc(this.progHalExtract, 'u_linearTex'), 0);
       gl.uniform1f(this._uLoc(this.progHalExtract, 'u_halThreshold'), state.halThreshold);
       gl.uniform1f(this._uLoc(this.progHalExtract, 'u_halHue'), state.halHue);
-      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_halAmp'), state.halEnabled ? state.halAmp / 100 : 0);
-      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_bloomAmp'), state.bloomEnabled ? state.bloomAmp / 100 : 0);
-      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_proMistAmp'), (state.proMist || 0) / 100);
+      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_halAmp'), (!opticsOff && state.halEnabled) ? state.halAmp / 100 : 0);
+      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_bloomAmp'), (!opticsOff && state.bloomEnabled) ? state.bloomAmp / 100 : 0);
+      gl.uniform1f(this._uLoc(this.progHalExtract, 'u_proMistAmp'), opticsOff ? 0 : ((state.proMist || 0) / 100));
       this._drawFullscreen();
 
-      // Physical gate-normalized PSF blur scale so 1K preview and 8K export have identical mm halo radius!
       const resFactor = Math.hypot(globalW, globalH) / 1600.0;
       const radScale = Math.max(0.4, (state.halRadius || 1.0) * gatePhys.psfRadiusScale * resFactor);
 
@@ -636,17 +668,18 @@ export class WebGLFilmEngine {
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.progGrade);
 
+    const safeMipTex = (fboObj) => (fboObj ? fboObj.tex : preTarget.tex);
     const bind2D = (unit, tex, name) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(this._uLoc(this.progGrade, name), unit);
     };
-    bind2D(0, this.fbos.pre.tex, 'u_linearTex');
-    bind2D(1, this.fbos.mip1A.tex, 'u_mip1Tex');
-    bind2D(2, this.fbos.mip2A.tex, 'u_mip2Tex');
-    bind2D(3, this.fbos.mip3A.tex, 'u_mip3Tex');
-    bind2D(4, this.fbos.mip4A.tex, 'u_mip4Tex');
-    bind2D(5, this.fbos.mip5A.tex, 'u_mip5Tex');
+    bind2D(0, preTarget.tex, 'u_linearTex');
+    bind2D(1, safeMipTex(isCubeBake ? null : this.fbos.mip1A), 'u_mip1Tex');
+    bind2D(2, safeMipTex(isCubeBake ? null : this.fbos.mip2A), 'u_mip2Tex');
+    bind2D(3, safeMipTex(isCubeBake ? null : this.fbos.mip3A), 'u_mip3Tex');
+    bind2D(4, safeMipTex(isCubeBake ? null : this.fbos.mip4A), 'u_mip4Tex');
+    bind2D(5, safeMipTex(isCubeBake ? null : this.fbos.mip5A), 'u_mip5Tex');
     bind2D(6, this.toneCurveTex, 'u_toneCurveTex');
 
     gl.activeTexture(gl.TEXTURE7);
@@ -657,17 +690,29 @@ export class WebGLFilmEngine {
     gl.bindTexture(gl.TEXTURE_3D, this.refLut3D);
     gl.uniform1i(this._uLoc(this.progGrade, 'u_refLut3D'), 8);
 
+    bind2D(9, srcTex, 'u_origSourceTex');
+
+    const outputGamut = (!isCubeBake && state.colorSpace === 'display-p3') ? 1 : 0;
     gl.uniform4fv(this._uLoc(this.progGrade, 'u_uvRegion'), uvRegion);
     gl.uniform2f(this._uLoc(this.progGrade, 'u_resolution'), w, h);
+    gl.uniform2f(this._uLoc(this.progGrade, 'u_imageAspectVec'), imgAspect, 1.0);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_rotateRad'), rotRad);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_rotateZoom'), rotZoom);
+    gl.uniform1i(this._uLoc(this.progGrade, 'u_origSourceIsLinear'), srcIsLinear ? 1 : 0);
+    gl.uniform1i(this._uLoc(this.progGrade, 'u_outputGamut'), outputGamut);
     gl.uniform1i(this._uLoc(this.progGrade, 'u_bypass'), pureBypass ? 1 : 0);
     gl.uniform1i(this._uLoc(this.progGrade, 'u_isCubeBake'), isCubeBake ? 1 : 0);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_masterIntensity'), (state.masterIntensity ?? 100) / 100);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_hkBrilliance'), chemOff ? 0 : ((state.hkBrilliance || 0) / 100));
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_skinProtect'), chemOff ? 0 : ((state.skinProtect || 0) / 100));
+    gl.uniform1i(this._uLoc(this.progGrade, 'u_grainModel'), state.grainModel === 'silver' ? 1 : 0);
 
     gl.uniform2fv(this._uLoc(this.progGrade, 'u_virtualGrainDomain'), gatePhys.virtualDomain);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_grainNyquistGain'), gatePhys.nyquistGain);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_gateScaleVs35'), gatePhys.gateScaleVs35);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_scatterActive'), scatterOn ? 1.0 : 0.0);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_mtfSoftness'), state.mtfSoftness / 100);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_dirClarity'), (state.dirClarity || 0) / 100);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_mtfSoftness'), opticsOff ? 0 : (state.mtfSoftness / 100));
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_dirClarity'), effDirClarity / 100);
 
     const filmOn = Boolean(state.filmEnabled && state.filmStrength > 0);
     gl.uniform1i(this._uLoc(this.progGrade, 'u_filmEnabled'), filmOn ? 1 : 0);
@@ -698,33 +743,37 @@ export class WebGLFilmEngine {
     gl.uniform1f(this._uLoc(this.progGrade, 'u_refChromaStrength'), state.refChromaStrength);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_refProtectSkin'), state.refProtectSkin ? 1.0 : 0.0);
 
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_contrast'), state.contrast / 100);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_contrast'), basicOff ? 0 : (state.contrast / 100));
     gl.uniform1f(this._uLoc(this.progGrade, 'u_hiTone'), state.filmMode === 'fuji' ? state.fujiHiTone : 0);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_shTone'), state.filmMode === 'fuji' ? state.fujiShTone : 0);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_colorChrome'), state.colorChrome);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_fxBlue'), state.fxBlue);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_colorDensity'), state.colorDensity / 100);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_vibrance'), state.vibrance / 100);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_saturation'), (state.saturation + (state.filmMode === 'fuji' ? state.fujiColor * 8 : 0)) / 100);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_colorDensity'), basicOff ? 1.0 : (state.colorDensity / 100));
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_vibrance'), basicOff ? 0 : (state.vibrance / 100));
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_saturation'), ((basicOff ? 0 : state.saturation) + (state.filmMode === 'fuji' ? state.fujiColor * 8 : 0)) / 100);
 
-    gl.uniform4f(this._uLoc(this.progGrade, 'u_labPrinterYMCD'), state.labY, state.labM, state.labC, state.labD);
-    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelLift'), state.wheelLift);
-    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelGamma'), state.wheelGamma);
-    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelGain'), state.wheelGain);
+    const wheelsOff = Boolean(mb.wheels);
+    gl.uniform4f(this._uLoc(this.progGrade, 'u_labPrinterYMCD'),
+      wheelsOff ? 0 : state.labY, wheelsOff ? 0 : state.labM,
+      wheelsOff ? 0 : state.labC, wheelsOff ? 0 : state.labD);
+    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelLift'), wheelsOff ? [0, 0, 0] : state.wheelLift);
+    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelGamma'), wheelsOff ? [0, 0, 0] : state.wheelGamma);
+    gl.uniform3fv(this._uLoc(this.progGrade, 'u_wheelGain'), wheelsOff ? [0, 0, 0] : state.wheelGain);
 
-    gl.uniform1i(this._uLoc(this.progGrade, 'u_hslEnabled'), state.hslEnabled ? 1 : 0);
+    const hslOff = Boolean(mb.hsl);
+    gl.uniform1i(this._uLoc(this.progGrade, 'u_hslEnabled'), (!hslOff && state.hslEnabled) ? 1 : 0);
     gl.uniform1fv(this._uLoc(this.progGrade, 'u_hslHue'), state.hslHue);
     gl.uniform1fv(this._uLoc(this.progGrade, 'u_hslSat'), state.hslSat);
     gl.uniform1fv(this._uLoc(this.progGrade, 'u_hslLum'), state.hslLum);
-    gl.uniform1i(this._uLoc(this.progGrade, 'u_curveEnabled'), state.curveEnabled ? 1 : 0);
+    gl.uniform1i(this._uLoc(this.progGrade, 'u_curveEnabled'), (!mb.curve && state.curveEnabled) ? 1 : 0);
 
-    const effGrainAmt = state.grainEnabled ? Math.min(1.0, (state.grainAmt / 100) * labChem.grainAmpMult) : 0;
+    const effGrainAmt = (!opticsOff && state.grainEnabled) ? Math.min(1.0, (state.grainAmt / 100) * labChem.grainAmpMult) : 0;
     const effGrainSize = Math.min(1.0, Math.max(0.02, (state.grainSize + labChem.grainSizeOffset) / 100));
     gl.uniform1f(this._uLoc(this.progGrade, 'u_grainAmt'), effGrainAmt);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_grainSize'), effGrainSize);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_grainRough'), state.grainRough / 100);
     gl.uniform1f(this._uLoc(this.progGrade, 'u_grainSeed'), state.grainSeed || 1.0);
-    gl.uniform1f(this._uLoc(this.progGrade, 'u_vignette'), state.vignette / 100);
+    gl.uniform1f(this._uLoc(this.progGrade, 'u_vignette'), opticsOff ? 0 : (state.vignette / 100));
 
     this._drawFullscreen();
   }
@@ -747,6 +796,7 @@ export class WebGLFilmEngine {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.fbos.graded.tex);
       gl.uniform1i(this._uLoc(this.progPresent, 'u_gradedTex'), 0);
+      gl.uniform1i(this._uLoc(this.progPresent, 'u_outputGamut'), 0);
       gl.uniform1i(this._uLoc(this.progPresent, 'u_viewMode'), 0);
       gl.uniform1i(this._uLoc(this.progPresent, 'u_zebraEnabled'), 0);
       gl.uniform1i(this._uLoc(this.progPresent, 'u_falseColorEnabled'), 0);
@@ -793,15 +843,18 @@ export class WebGLFilmEngine {
     const viewMap = { loupe: 0, split: 1, compare3: 2, original: 3 };
     const effectiveMode = state.peekOriginal ? 3 : (viewMap[state.viewMode] ?? 0);
 
+    const mb = state.moduleBypass || {};
+    const cropOff = Boolean(mb.crop);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_sourceIsLinear'), this.sourceIsLinear ? 1 : 0);
+    gl.uniform1i(this._uLoc(this.progPresent, 'u_outputGamut'), (state.colorSpace === 'display-p3') ? 1 : 0);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_viewMode'), effectiveMode);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_hasRefTex'), this.hasRefTex ? 1 : 0);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_useSnapshotLeft'), (this.hasSnapshot && state.compareSnapshot) ? 1 : 0);
     gl.uniform1f(this._uLoc(this.progPresent, 'u_splitPos'), state.splitPos);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_zebraEnabled'), state.zebraEnabled ? 1 : 0);
     gl.uniform1i(this._uLoc(this.progPresent, 'u_falseColorEnabled'), state.falseColorEnabled ? 1 : 0);
-    gl.uniform1i(this._uLoc(this.progPresent, 'u_borderStyle'), state.borderStyle || 0);
-    gl.uniform1f(this._uLoc(this.progPresent, 'u_gateAspect'), state.gateAspect || 0);
+    gl.uniform1i(this._uLoc(this.progPresent, 'u_borderStyle'), cropOff ? 0 : (state.borderStyle || 0));
+    gl.uniform1f(this._uLoc(this.progPresent, 'u_gateAspect'), cropOff ? 0 : (state.gateAspect || 0));
     gl.uniform2f(this._uLoc(this.progPresent, 'u_canvasSize'), cw, ch);
     gl.uniform2f(this._uLoc(this.progPresent, 'u_imageSize'), this.imageW, this.imageH);
     gl.uniform2f(this._uLoc(this.progPresent, 'u_refSize'), this.refW, this.refH);
@@ -845,8 +898,6 @@ export class WebGLFilmEngine {
     const fmt = this.extFloatLin ? gl.RGBA32F : gl.RGBA16F;
     const idTex = this._createTex2D(w, h, fmt, gl.RGBA, gl.FLOAT, idData, false);
     const outFbo = this._createFbo(w, h, true, true);
-    const prevW = this.workW, prevH = this.workH;
-    this._ensureWorkFbos(w, h);
     this._bindGradeAndRun(state, idTex, false, w, h, outFbo.fbo, true);
 
     const readback = new Float32Array(w * h * 4);
@@ -856,7 +907,6 @@ export class WebGLFilmEngine {
 
     gl.deleteTexture(idTex);
     this._destroyFbo(outFbo);
-    if (prevW > 0 && prevH > 0) this._ensureWorkFbos(prevW, prevH);
 
     const lines = [
       `TITLE "AnalogLab Studio Pro 3.0 Master (${size}^3)"`,
@@ -904,8 +954,6 @@ export class WebGLFilmEngine {
     const fmt = this.extFloatLin ? gl.RGBA32F : gl.RGBA16F;
     const idTex = this._createTex2D(imgDim, imgDim, fmt, gl.RGBA, gl.FLOAT, idData, false);
     const outFbo = this._createFbo(imgDim, imgDim, false, false);
-    const prevW = this.workW, prevH = this.workH;
-    this._ensureWorkFbos(imgDim, imgDim);
     this._bindGradeAndRun(state, idTex, false, imgDim, imgDim, outFbo.fbo, true);
 
     const outRgba = new Uint8Array(imgDim * imgDim * 4);
@@ -915,8 +963,43 @@ export class WebGLFilmEngine {
 
     gl.deleteTexture(idTex);
     this._destroyFbo(outFbo);
-    if (prevW > 0 && prevH > 0) this._ensureWorkFbos(prevW, prevH);
     return { pixels: outRgba, width: imgDim, height: imgDim };
+  }
+
+  /**
+   * Renders a native-resolution 1:1 proof patch around (centerUvX, centerUvY) for cursor loupe inspection [Z].
+   */
+  renderNativeProofPatchDataUrl(state, centerUvX = 0.5, centerUvY = 0.5, patchPx = 220) {
+    const gl = this.gl;
+    const [fullW, fullH] = this._getWorkSize(Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE)));
+    const prevW = this.workW, prevH = this.workH;
+    const uw = Math.min(1, patchPx / Math.max(1, fullW));
+    const vh = Math.min(1, patchPx / Math.max(1, fullH));
+    const u0 = Math.max(0, Math.min(1 - uw, centerUvX - uw * 0.5));
+    const v0 = Math.max(0, Math.min(1 - vh, (1 - centerUvY) - vh * 0.5));
+
+    const outW = Math.max(64, Math.min(patchPx, fullW));
+    const outH = Math.max(64, Math.min(patchPx, fullH));
+    const outFbo = this._createFbo(outW, outH, false, false);
+    this._ensureWorkFbos(outW, outH);
+    this._bindGradeAndRun(state, this.sourceTex, this.sourceIsLinear, outW, outH, outFbo.fbo, false, [u0, v0, uw, vh], fullW, fullH);
+
+    const raw = new Uint8Array(outW * outH * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo.fbo);
+    gl.readPixels(0, 0, outW, outH, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this._destroyFbo(outFbo);
+    if (prevW > 0 && prevH > 0) this._ensureWorkFbos(prevW, prevH);
+
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = outH;
+    const ctx = c.getContext('2d');
+    const imgData = ctx.createImageData(outW, outH);
+    const row = outW * 4;
+    for (let y = 0; y < outH; y++) imgData.data.set(raw.subarray((outH - 1 - y) * row, (outH - y) * row), y * row);
+    ctx.putImageData(imgData, 0, 0);
+    return { url: c.toDataURL('image/png'), fullW, fullH };
   }
 
   /**
@@ -1013,8 +1096,6 @@ export class WebGLFilmEngine {
   renderLiveMiniThumbnailDataUrl(previewState, w = 48, h = 32) {
     const gl = this.gl;
     const outFbo = this._createFbo(w, h, false, false);
-    const prevW = this.workW, prevH = this.workH;
-    this._ensureWorkFbos(w, h);
     this._bindGradeAndRun(previewState, this.sourceTex, this.sourceIsLinear, w, h, outFbo.fbo, true);
 
     const raw = new Uint8Array(w * h * 4);
@@ -1022,9 +1103,8 @@ export class WebGLFilmEngine {
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this._destroyFbo(outFbo);
-    if (prevW > 0 && prevH > 0) this._ensureWorkFbos(prevW, prevH);
 
-    if (!this._thumbCanvas) {
+    if (!this._thumbCanvas || this._thumbCanvas.width !== w || this._thumbCanvas.height !== h) {
       this._thumbCanvas = document.createElement('canvas');
       this._thumbCanvas.width = w;
       this._thumbCanvas.height = h;
@@ -1036,7 +1116,7 @@ export class WebGLFilmEngine {
       imgData.data.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row);
     }
     this._thumbCtx.putImageData(imgData, 0, 0);
-    return this._thumbCanvas.toDataURL('image/jpeg', 0.78);
+    return this._thumbCanvas.toDataURL('image/jpeg', 0.80);
   }
 
   evaluateSrgbPatchesOnGpu(rgb8Patches, state) {
@@ -1051,9 +1131,7 @@ export class WebGLFilmEngine {
     }
     const patchTex = this._createTex2D(n, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, texData, false);
     const outFbo = this._createFbo(n, 1, true, true);
-    const prevW = this.workW, prevH = this.workH;
 
-    this._ensureWorkFbos(n, 1);
     this._bindGradeAndRun(state, patchTex, false, n, 1, outFbo.fbo, true);
 
     const outFloat = new Float32Array(n * 4);
@@ -1063,7 +1141,6 @@ export class WebGLFilmEngine {
 
     gl.deleteTexture(patchTex);
     this._destroyFbo(outFbo);
-    if (prevW > 0 && prevH > 0) this._ensureWorkFbos(prevW, prevH);
 
     const result = [];
     for (let i = 0; i < n; i++) {

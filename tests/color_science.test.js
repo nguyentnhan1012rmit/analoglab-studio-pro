@@ -8,6 +8,8 @@ import {
   srgbToLinear,
   linearToSrgb,
   linearSrgbToOklab,
+  linearSrgbToLinearP3,
+  linearP3ToLinearSrgb,
   computeBradfordCatMatrixColMajor,
   COLORCHECKER_24_SRGB
 } from '../src/color-science/colorMath.js';
@@ -196,4 +198,20 @@ test('Fujifilm X-Processor 6 (Forte Chrome + 9 Sims): 16-bit Float LUTs, Neutral
   const [L0, a0, b0] = [0.68, -0.02, -0.15];
   const [Lcc, acc, bcc] = FujiSimulationEngine.applyColorChromeOKLab(L0, a0, b0, 2, 2);
   assert.ok(Lcc < L0 - 0.05 && Math.hypot(acc, bcc) > Math.hypot(a0, b0), 'Color Chrome FX Blue must deepen sky');
+});
+
+test('Display-P3 D65 Neutral Preservation & B&W Developer Chemistry', () => {
+  for (const v of [0.0, 0.18, 0.5, 1.0]) {
+    const [pr, pg, pb] = linearSrgbToLinearP3(v, v, v);
+    assert.ok(Math.abs(pr - v) < 1e-6 && Math.abs(pg - v) < 1e-6 && Math.abs(pb - v) < 1e-6, `D65 neutral failed P3 identity at ${v}`);
+    const [sr, sg, sb] = linearP3ToLinearSrgb(pr, pg, pb);
+    assert.ok(Math.abs(sr - v) < 1e-6 && Math.abs(sg - v) < 1e-6 && Math.abs(sb - v) < 1e-6, `P3 round-trip failed at ${v}`);
+  }
+  const [sr, sg, sb] = linearP3ToLinearSrgb(...linearSrgbToLinearP3(0.82, 0.34, 0.19));
+  assert.ok(Math.abs(sr - 0.82) < 1e-6 && Math.abs(sg - 0.34) < 1e-6 && Math.abs(sb - 0.19) < 1e-6);
+
+  const devNone = computeLabChemistryUniforms({ calibMode: 'neutral', scannerProfile: 'bypass', pushPullEv: 0, bwDeveloper: 'none' });
+  assert.equal(devNone.devClarityBoost, 0);
+  const devRodinal = computeLabChemistryUniforms({ calibMode: 'neutral', scannerProfile: 'bypass', pushPullEv: 0, bwDeveloper: 'rodinal' });
+  assert.ok(devRodinal.devClarityBoost > 0.1 && devRodinal.grainAmpMult > 1.1, 'Rodinal must boost Eberhard acutance & crisp grain');
 });

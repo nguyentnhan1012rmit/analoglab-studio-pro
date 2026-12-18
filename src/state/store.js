@@ -162,11 +162,25 @@ export function createDefaultState() {
     activeTool: 'none',         // 'none' | 'wb_picker' | 'neg_picker'
     gateAspect: 0,
     borderStyle: 0,
-    mattePreset: 'charcoal'
+    mattePreset: 'charcoal',
+
+    // v46 Master Modular Extensions (Dual UI Mode, Master Intensity, Darkroom Chemistry & Portrait Finish)
+    masterIntensity: 100,       // 0 .. 150% overall look blend/extrapolation
+    wrattenFilter: 'none',      // 'none' | 'yellow8' | 'orange16' | 'red25' | 'green58' | 'blue47'
+    bwDeveloper: 'none',        // 'none' | 'd76' | 'hc110' | 'rodinal'
+    preFlash: 0,                // 0 .. 100 (Enlarger Zone I/II shadow veil flash)
+    hkBrilliance: 0,            // 0 .. 100 (Helmholtz-Kohlrausch reversal slide vibrancy)
+    grainModel: 'cellular',     // 'cellular' | 'silver'
+    skinProtect: 0,             // 0 .. 100 (Global skin hue guard & gentle portrait polish)
+    portraitFill: 0,            // 0 .. 100 (3D portrait center fill light in Linear RGB)
+    xenonFlash: 0,              // 0 .. 100 (Point-and-shoot inverse-square Xenon flash)
+    flashWarmth: 0,             // -50 .. +50
+    moduleBypass: {}            // Per-module temporary eye bypass flags
   };
 }
 
 export function checkIsPureIdentity(s) {
+  if ((s.masterIntensity ?? 100) <= 0.001) return true;
   if (s.filmEnabled && s.filmStrength > 0) return false;
   if (s.refEnabled && (s.refLumStrength > 0 || s.refChromaStrength > 0)) return false;
   if (s.negInvert || s.curveEnabled || s.hslEnabled) return false;
@@ -176,13 +190,17 @@ export function checkIsPureIdentity(s) {
   if (s.colorChrome > 0 || s.fxBlue > 0 || s.fujiDr > 100) return false;
   if (Math.abs(s.colorDensity - 100) > 1e-4) return false;
   if (s.calibMode === 'authentic' || (s.scannerProfile && s.scannerProfile !== 'bypass')) return false;
+  if (s.wrattenFilter && s.wrattenFilter !== 'none') return false;
+  if (s.bwDeveloper && s.bwDeveloper !== 'none') return false;
 
   const zeroScalars = [
     s.temp, s.tint, s.exposure, s.contrast, s.highlights, s.shadows,
     s.whites, s.blacks, s.hiReconstruct, s.vibrance, s.saturation,
     s.mtfSoftness, s.vignette, s.labY, s.labM, s.labC, s.labD,
     s.fujiWbShiftR, s.fujiWbShiftB, s.fujiHiTone, s.fujiShTone, s.fujiColor,
-    s.pushPullEv || 0, s.proMist || 0, s.dirClarity || 0, s.rotateDeg || 0
+    s.pushPullEv || 0, s.proMist || 0, s.dirClarity || 0, s.rotateDeg || 0,
+    s.preFlash || 0, s.hkBrilliance || 0, s.skinProtect || 0,
+    s.portraitFill || 0, s.xenonFlash || 0
   ];
   for (const v of zeroScalars) {
     if (Math.abs(v) > 1e-4) return false;
@@ -255,15 +273,59 @@ export function bakeAllToneCurvesRgba(curvePoints) {
 }
 
 const STORAGE_KEY_PRESETS = 'analoglab_studio_v3_presets';
+const STORAGE_KEY_UI_MODE = 'analoglab_ui_mode';
+
+export const MODULE_DEFAULT_FIELDS = {
+  basic: ['temp', 'tint', 'exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'hiReconstruct', 'dirClarity', 'colorDensity', 'vibrance', 'saturation', 'negInvert', 'negBaseRgb'],
+  optics: ['gateFormatId', 'halEnabled', 'halAmp', 'halThreshold', 'halRadius', 'halHue', 'bloomEnabled', 'bloomAmp', 'proMist', 'mtfSoftness', 'vignette', 'grainEnabled', 'grainAmt', 'grainSize', 'grainRough', 'grainModel'],
+  chemistry: ['wrattenFilter', 'bwDeveloper', 'preFlash', 'hkBrilliance', 'skinProtect', 'portraitFill', 'xenonFlash', 'flashWarmth'],
+  masks: ['masks', 'activeMaskIdx'],
+  wheels: ['wheelLift', 'wheelGamma', 'wheelGain', 'labY', 'labM', 'labC', 'labD'],
+  curve: ['curveEnabled', 'curvePoints'],
+  hsl: ['hslEnabled', 'hslHue', 'hslSat', 'hslLum'],
+  crop: ['rotateDeg', 'gateAspect', 'borderStyle', 'dateStampEnabled']
+};
+
+export function isModuleModified(state, modKey) {
+  const def = createDefaultState();
+  const keys = MODULE_DEFAULT_FIELDS[modKey];
+  if (!keys) return false;
+  for (const k of keys) {
+    if (JSON.stringify(state[k]) !== JSON.stringify(def[k])) return true;
+  }
+  return false;
+}
 
 export class StudioStore {
   constructor() {
     this.state = createDefaultState();
+    this.uiMode = this._loadUiMode();
     this.listeners = new Set();
     this.history = [];
     this.historyIndex = -1;
     this.userPresets = this._loadUserPresets();
+    this.gradeClipboard = null;
     this.pushHistory('Initial Original');
+  }
+
+  _loadUiMode() {
+    try {
+      if (typeof localStorage === 'undefined') return 'pro';
+      const saved = localStorage.getItem(STORAGE_KEY_UI_MODE);
+      return saved === 'simple' ? 'simple' : 'pro';
+    } catch (_) {
+      return 'pro';
+    }
+  }
+
+  setUiMode(mode) {
+    const clean = mode === 'simple' ? 'simple' : 'pro';
+    if (this.uiMode === clean) return;
+    this.uiMode = clean;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY_UI_MODE, clean);
+    } catch (_) {}
+    this._emit();
   }
 
   subscribe(fn) {
@@ -274,6 +336,7 @@ export class StudioStore {
   getState() {
     return {
       ...this.state,
+      uiMode: this.uiMode,
       isPureIdentity: checkIsPureIdentity(this.state)
     };
   }
@@ -282,6 +345,24 @@ export class StudioStore {
     Object.assign(this.state, partial);
     if (recordHistoryLabel) this.pushHistory(recordHistoryLabel);
     this._emit();
+  }
+
+  toggleModuleBypass(modKey) {
+    const next = { ...(this.state.moduleBypass || {}) };
+    next[modKey] = !next[modKey];
+    this.patch({ moduleBypass: next });
+  }
+
+  resetModule(modKey) {
+    const keys = MODULE_DEFAULT_FIELDS[modKey];
+    if (!keys) return;
+    const def = createDefaultState();
+    const partial = {};
+    for (const k of keys) partial[k] = def[k];
+    if (this.state.moduleBypass?.[modKey]) {
+      partial.moduleBypass = { ...this.state.moduleBypass, [modKey]: false };
+    }
+    this.patch(partial, `Reset ${modKey}`);
   }
 
   reset(keepRefImage = false) {
@@ -412,6 +493,55 @@ export class StudioStore {
     this.historyIndex = this.history.length - 1;
   }
 
+  initFreshHistory(initialState, label = 'Frame Loaded') {
+    this.state = { ...createDefaultState(), ...JSON.parse(JSON.stringify(initialState || {})) };
+    this.history = [{ label, state: JSON.parse(JSON.stringify(this.state)), ts: Date.now() }];
+    this.historyIndex = 0;
+    this._emit();
+  }
+
+  exportHistoryBundle() {
+    return {
+      state: JSON.parse(JSON.stringify(this.state)),
+      history: JSON.parse(JSON.stringify(this.history)),
+      historyIndex: this.historyIndex
+    };
+  }
+
+  restoreHistoryBundle(bundle) {
+    if (!bundle || !bundle.state) return;
+    this.state = { ...createDefaultState(), ...JSON.parse(JSON.stringify(bundle.state)) };
+    if (Array.isArray(bundle.history) && bundle.history.length > 0) {
+      this.history = JSON.parse(JSON.stringify(bundle.history));
+      this.historyIndex = Math.max(0, Math.min(this.history.length - 1, bundle.historyIndex ?? (this.history.length - 1)));
+    } else {
+      this.history = [{ label: 'Restored', state: JSON.parse(JSON.stringify(this.state)), ts: Date.now() }];
+      this.historyIndex = 0;
+    }
+    this._emit();
+  }
+
+  copyGradeClipboard() {
+    const clone = JSON.parse(JSON.stringify(this.state));
+    delete clone.refName;
+    delete clone.refPalette;
+    delete clone.refDeltaE;
+    delete clone.refRecommendations;
+    delete clone.viewMode;
+    delete clone.splitPos;
+    delete clone.compareSnapshot;
+    delete clone.snapshotLabel;
+    delete clone.activeTool;
+    this.gradeClipboard = clone;
+    return clone;
+  }
+
+  pasteGradeClipboard() {
+    if (!this.gradeClipboard) return false;
+    this.applyPresetState(this.gradeClipboard, 'Paste Grade');
+    return true;
+  }
+
   canUndo() { return this.historyIndex > 0; }
   canRedo() { return this.historyIndex < this.history.length - 1; }
 
@@ -432,7 +562,7 @@ export class StudioStore {
   }
 
   saveUserPreset(name) {
-    const clean = String(name || '').trim();
+    const clean = String(name || '').trim().slice(0, 80);
     if (!clean) return null;
     const preset = {
       id: `usr_${Date.now()}`,
@@ -442,7 +572,7 @@ export class StudioStore {
     };
     this.userPresets.unshift(preset);
     try {
-      localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(this.userPresets));
+      if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(this.userPresets));
     } catch (_) {}
     this._emit();
     return preset;
@@ -451,7 +581,7 @@ export class StudioStore {
   deleteUserPreset(id) {
     this.userPresets = this.userPresets.filter((p) => p.id !== id);
     try {
-      localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(this.userPresets));
+      if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(this.userPresets));
     } catch (_) {}
     this._emit();
   }
@@ -469,6 +599,7 @@ export class StudioStore {
 
   _loadUserPresets() {
     try {
+      if (typeof localStorage === 'undefined') return [];
       const raw = localStorage.getItem(STORAGE_KEY_PRESETS) || localStorage.getItem('analoglab_studio_v2_presets');
       return raw ? JSON.parse(raw) : [];
     } catch (_) {

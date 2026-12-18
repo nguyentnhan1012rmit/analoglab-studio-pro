@@ -19,6 +19,7 @@ uniform float u_rotateZoom;         // inscribed auto-zoom factor >= 1.0
 
 uniform int   u_sourceIsLinear;     // 0 = sRGB texture (decode EOTF), 1 = already Linear float (RAW/16-bit)
 uniform int   u_bypass;             // 1 = pure identity passthrough
+uniform int   u_isCubeBake;         // 1 = LUT/patch bake (skip spatial vignetting/flash falloff)
 uniform int   u_negInvert;          // 1 = DSLR film negative inverter
 uniform vec3  u_negBaseRgb;         // calibrated orange mask color in linear RGB
 uniform mat3  u_bradfordCat;        // LMS Bradford Chromatic Adaptation matrix
@@ -29,6 +30,13 @@ uniform float u_whites;             // -1.0 .. +1.0
 uniform float u_blacks;             // -1.0 .. +1.0
 uniform float u_hiReconstruct;      // 0.0 .. 1.0 clipped channel recovery
 uniform float u_drMode;             // 100, 200, 400 (Fujifilm Dynamic Range highlight roll-off)
+
+// v46 Master Darkroom Pre-Exposure Optics & B&W Optical Wratten Filters (in Linear RGB!)
+uniform int   u_wrattenMode;        // 0=None, 1=Yellow#8, 2=Orange#16, 3=Red#25, 4=Green#58, 5=Blue#47
+uniform float u_preFlash;           // 0.0 .. 1.0 enlarger shadow veil flash
+uniform float u_portraitFill;       // 0.0 .. 1.0 3D soft portrait fill light
+uniform float u_xenonFlash;         // 0.0 .. 1.0 point-and-shoot inverse-square Xenon flash
+uniform float u_flashWarmth;        // -0.5 .. +0.5 Xenon flash warmth balance
 
 // Up to 4 Real-Time Local Darkroom Masks (Radial, Linear Graduated ND, Luminance/Skin Range)
 uniform int   u_maskCount;
@@ -53,8 +61,8 @@ float evalLocalMaskWeight(int idx, vec2 globalUv, vec3 lin) {
     float r = length(d);
     w = 1.0 - smoothstep(max(0.0, 1.0 - feather), 1.0 + feather * 0.35, r);
   } else if (mType == 2) {
-    // Linear Graduated ND Filter along vector (dx, dy)
-    vec2 dir = g.zw;
+    // Linear Graduated ND Filter from (x0, y0) to (x1, y1)
+    vec2 dir = g.zw - g.xy;
     float len2 = max(1e-4, dot(dir, dir));
     float t = dot(globalUv - g.xy, dir) / len2;
     w = 1.0 - smoothstep(-feather * 0.5, 1.0 + feather * 0.5, t);
@@ -125,6 +133,42 @@ void main() {
   // 4. Photographic Exposure EV (exact stops in Linear RGB)
   if (abs(u_exposureEV) > 1e-4) {
     lin *= exp2(u_exposureEV);
+  }
+
+  // 4b. Enlarger Sub-Threshold Pre-Flash (opens deep shadow Zone I/II toe in Linear RGB)
+  if (u_preFlash > 0.001) {
+    float veil = u_preFlash * 0.038;
+    lin = lin + veil * (1.0 - smoothstep(0.0, 0.42, luma709(lin)));
+  }
+
+  // 4c. 3D Portrait Center Fill & Point-and-Shoot Xenon Flash (spatial inverse-square falloff in Linear RGB)
+  if (u_isCubeBake == 0 && (u_portraitFill > 0.001 || u_xenonFlash > 0.001)) {
+    vec2 aspectDelta = (globalUv - vec2(0.5, 0.48)) * u_imageAspectVec;
+    float r2 = dot(aspectDelta, aspectDelta);
+    if (u_portraitFill > 0.001) {
+      float wFill = exp(-r2 * 2.6) * u_portraitFill;
+      vec3 fillTint = vec3(1.03, 1.00, 0.96);
+      float yLin = luma709(lin);
+      float shMask = 1.0 - smoothstep(0.18, 0.78, yLin);
+      lin *= mix(vec3(1.0), fillTint * (1.0 + 0.58 * shMask), wFill);
+    }
+    if (u_xenonFlash > 0.001) {
+      float falloff = 1.0 / (1.0 + r2 * 4.2);
+      vec3 strobeCol = vec3(1.0 + max(0.0, u_flashWarmth) * 0.24, 1.0, 1.04 - u_flashWarmth * 0.24);
+      lin *= mix(vec3(1.0), strobeCol * (1.0 + 1.35 * falloff), u_xenonFlash);
+    }
+  }
+
+  // 4d. Wratten B&W Optical Glass Lens Filters (pure linear spectral channel luminance weighting!)
+  if (u_wrattenMode > 0) {
+    vec3 wCoef = vec3(0.21267, 0.71515, 0.07218);
+    if (u_wrattenMode == 1) wCoef = vec3(0.32, 0.65, 0.03);       // #8 Yellow (deepens blue skies moderately, smooths skin)
+    else if (u_wrattenMode == 2) wCoef = vec3(0.46, 0.52, 0.02);  // #16 Orange (dramatic sky separation, warm portraits)
+    else if (u_wrattenMode == 3) wCoef = vec3(0.76, 0.22, 0.02);  // #25 Red (stormy dark skies, chalk foliage)
+    else if (u_wrattenMode == 4) wCoef = vec3(0.12, 0.78, 0.10);  // #58 Green (lush foliage separation, darker lips)
+    else if (u_wrattenMode == 5) wCoef = vec3(0.08, 0.24, 0.68);  // #47 Blue (orthochromatic weathered skin texture)
+    float bwY = dot(lin, wCoef);
+    lin = vec3(bwY);
   }
 
   // 5. Fujifilm DR200 / DR400 highlight headroom protection

@@ -8,8 +8,11 @@
  *  - Standard JPEG, PNG 8-bit, WebP, AVIF, and native/WebCodecs HEIC/HEIF
  */
 
-import { parseExifFromBuffer } from './metadataExif.js';
+import { parseExifFromBuffer, extractJpegSegments } from './metadataExif.js';
 import { isCameraRawFilename, isTiffanyFilename, decodeTiffOrRawBuffer, tryDecodeHeicToCanvas } from './rawHeicLoader.js';
+
+const MAX_FILE_BYTES = 262_144_000; // 250 MB safety bound
+const MAX_IMAGE_DIM = 16384;
 
 async function inflateZlib(compressedBytes) {
   if (typeof DecompressionStream === 'undefined') {
@@ -78,6 +81,9 @@ export async function tryDecodePng16Bit(arrayBuffer, opts = {}) {
     offset = dataStart + len + 4;
   }
 
+  if (width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+    throw new Error(`Image dimensions (${width}x${height}) exceed 16,384px safety limit.`);
+  }
   if (!width || !height || idatChunks.length === 0) return null;
 
   let totalIdat = 0;
@@ -224,15 +230,19 @@ async function decodeBlobViaBrowserImage(blobOrFile, labelName, exif = null) {
 
 export async function loadImageFile(file) {
   const name = file.name || 'Untitled';
+  if (typeof file.size === 'number' && file.size > MAX_FILE_BYTES) {
+    throw new Error(`File "${name}" exceeds 250 MB limit.`);
+  }
   const lower = name.toLowerCase();
   const buf = await file.arrayBuffer();
   const exif = parseExifFromBuffer(buf);
+  const jpegSegments = extractJpegSegments(buf);
 
   // 1. Intercept True 16-bit PNG before 8-bit browser canvas quantization
   if (lower.endsWith('.png') || file.type === 'image/png') {
     try {
       const png16 = await tryDecodePng16Bit(buf);
-      if (png16) return { name, exif, ...png16 };
+      if (png16) return { name, exif, jpegSegments, file, ...png16 };
     } catch (_) {}
   }
 
@@ -241,10 +251,11 @@ export async function loadImageFile(file) {
     try {
       const rawRes = await decodeTiffOrRawBuffer(buf, name);
       if (rawRes?.kind === 'float_raster') {
-        return { name, exif, ...rawRes };
+        return { name, exif, jpegSegments, file, ...rawRes };
       }
       if (rawRes?.kind === 'jpeg_blob') {
-        return await decodeBlobViaBrowserImage(rawRes.blob, name, exif);
+        const res = await decodeBlobViaBrowserImage(rawRes.blob, name, exif);
+        return { ...res, jpegSegments, file };
       }
     } catch (_) {}
   }
@@ -257,6 +268,8 @@ export async function loadImageFile(file) {
       return {
         name,
         exif,
+        jpegSegments,
+        file,
         is16Bit: false,
         isLinear: false,
         element: heicCanvas,
@@ -271,5 +284,40 @@ export async function loadImageFile(file) {
   }
 
   // 4. Standard browser decode (JPEG, 8-bit PNG, WebP, AVIF, Safari HEIC/TIFF)
-  return decodeBlobViaBrowserImage(file, name, exif);
+  const decoded = await decodeBlobViaBrowserImage(file, name, exif);
+  return { ...decoded, jpegSegments, file };
+}
+
+/**
+ * SourceVault LRU-2 Native Buffer Eviction:
+ * Keeps bulky Float32Array 16-bit/RAW rasters resident only for active & most recent frame
+ * while preserving `frame.file` so evicted frames transparently re-decode when re-selected/exported.
+ */
+export function enforceSourceVaultLru(frames, keepIndices, maxResident = 2) {
+  let residentCount = 0;
+  for (let i = 0; i < frames.length; i++) {
+    if (frames[i]?.floatRgba) residentCount++;
+  }
+  if (residentCount <= maxResident) return;
+  const keepSet = new Set(keepIndices);
+  for (let i = 0; i < frames.length && residentCount > maxResident; i++) {
+    const f = frames[i];
+    if (f && f.floatRgba && f.file && !keepSet.has(i)) {
+      f.floatRgba = null;
+      residentCount--;
+    }
+  }
+}
+
+export async function ensureFrameSourceLoaded(frame) {
+  if (!frame || frame.element || frame.floatRgba) return frame;
+  if (!frame.file) return frame;
+  const reloaded = await loadImageFile(frame.file);
+  frame.floatRgba = reloaded.floatRgba || null;
+  frame.element = reloaded.element || null;
+  frame.width = reloaded.width || frame.width;
+  frame.height = reloaded.height || frame.height;
+  frame.is16Bit = reloaded.is16Bit;
+  frame.isLinear = reloaded.isLinear;
+  return frame;
 }

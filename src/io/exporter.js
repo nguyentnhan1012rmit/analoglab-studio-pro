@@ -30,7 +30,7 @@ export function crc32(bytes) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-async function deflateZlib(rawBytes) {
+export async function deflateZlib(rawBytes) {
   if (typeof CompressionStream !== 'undefined') {
     const cs = new CompressionStream('deflate');
     const writer = cs.writable.getWriter();
@@ -142,6 +142,188 @@ export async function encodePng16Bit(floatRgba, width, height, colorSpace = 'srg
   let off = 0;
   for (const part of parts) { out.set(part, off); off += part.length; }
   return out;
+}
+
+/**
+ * Converts Linear/Encoded Float32 RGBA [0..1] pixels to 8-bit Uint8ClampedArray with
+ * Triangular Probability Density Function (TPDF) dithering to prevent 8-bit sky/shadow banding!
+ */
+export function quantizeFloatToUint8Tpdf(floatRgba, width, height) {
+  const out = new Uint8ClampedArray(width * height * 4);
+  let seed = 0x9E3779B9;
+  const rnd = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+  const n = width * height * 4;
+  for (let i = 0; i < n; i += 4) {
+    const d1 = (rnd() + rnd() - 1.0) / 255.0;
+    const d2 = (rnd() + rnd() - 1.0) / 255.0;
+    const d3 = (rnd() + rnd() - 1.0) / 255.0;
+    out[i]     = Math.round(Math.min(1, Math.max(0, floatRgba[i]     + d1)) * 255);
+    out[i + 1] = Math.round(Math.min(1, Math.max(0, floatRgba[i + 1] + d2)) * 255);
+    out[i + 2] = Math.round(Math.min(1, Math.max(0, floatRgba[i + 2] + d3)) * 255);
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+/**
+ * Center-crops Float32Array or Uint8Array RGBA buffers to exact gateAspect (matching presentPass.glsl.js).
+ */
+export function applyExportCropBuffer(pixels, width, height, gateAspect = 0) {
+  if (!gateAspect || gateAspect <= 0.01) {
+    return { pixels, width, height };
+  }
+  const imgAspect = width / Math.max(1, height);
+  let cropW = width;
+  let cropH = height;
+  if (imgAspect > gateAspect) {
+    cropW = Math.max(2, Math.round(height * gateAspect));
+  } else {
+    cropH = Math.max(2, Math.round(width / gateAspect));
+  }
+  if (cropW >= width && cropH >= height) return { pixels, width, height };
+
+  const x0 = Math.floor((width - cropW) / 2);
+  const y0 = Math.floor((height - cropH) / 2);
+  const out = pixels instanceof Float32Array
+    ? new Float32Array(cropW * cropH * 4)
+    : new Uint8Array(cropW * cropH * 4);
+  const srcRow = width * 4;
+  const dstRow = cropW * 4;
+  for (let y = 0; y < cropH; y++) {
+    const off = (y0 + y) * srcRow + x0 * 4;
+    out.set(pixels.subarray(off, off + dstRow), y * dstRow);
+  }
+  return { pixels: out, width: cropW, height: cropH };
+}
+
+function getBorderGeometry(innerW, innerH, borderStyle) {
+  if (!borderStyle || borderStyle <= 0) return null;
+  let mx = 0.045, my = 0.045, bottomExtra = 0.0, bgRgb = [0.04, 0.04, 0.045];
+  if (borderStyle === 1) { mx = 0.042; my = 0.115; bgRgb = [0.032, 0.029, 0.027]; }
+  else if (borderStyle === 2) { mx = 0.016; my = 0.016; bgRgb = [0.02, 0.02, 0.022]; }
+  else if (borderStyle === 3) { mx = 0.052; my = 0.052; bgRgb = [0.024, 0.024, 0.026]; }
+  else if (borderStyle === 4) { mx = 0.062; my = 0.062; bottomExtra = 0.145; bgRgb = [0.955, 0.948, 0.930]; }
+
+  const outW = Math.max(innerW + 8, Math.round(innerW / Math.max(0.2, 1 - 2 * mx)));
+  const outH = Math.max(innerH + 8, Math.round(innerH / Math.max(0.2, 1 - 2 * my - bottomExtra)));
+  const padX = Math.round((outW - innerW) / 2);
+  const padTop = Math.round(outH * my);
+  return { outW, outH, padX, padTop, innerW, innerH, mx, my, bgRgb, borderStyle };
+}
+
+function renderBorderOverlayCanvas(geom, stockTitle = 'ANALOGLAB FILM', frameNum = '24A') {
+  const { outW, outH, padX, padTop, innerW, innerH, bgRgb, borderStyle, my } = geom;
+  const c = document.createElement('canvas');
+  c.width = outW;
+  c.height = outH;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = `rgb(${Math.round(bgRgb[0] * 255)}, ${Math.round(bgRgb[1] * 255)}, ${Math.round(bgRgb[2] * 255)})`;
+  ctx.fillRect(0, 0, outW, outH);
+
+  // Inner transparent hole where exact 16-bit/8-bit pixels will sit cleanly
+  ctx.clearRect(padX, padTop, innerW, innerH);
+
+  if (borderStyle === 1) {
+    // 35mm Sprocket Perforations + Dynamic Stock Edge Markings
+    ctx.fillStyle = '#181a1f';
+    const holeH = Math.max(10, Math.round(outH * my * 0.44));
+    const bandTopY = Math.max(4, Math.round(outH * my * 0.24));
+    const bandBotY = outH - bandTopY - holeH;
+    const cellW = outW / 8;
+    const holeW = cellW * 0.50;
+    const radius = Math.max(2, Math.round(holeH * 0.16));
+    for (let s = 0; s < 8; s++) {
+      const hx = s * cellW + cellW * 0.25;
+      ctx.beginPath();
+      ctx.roundRect(hx, bandTopY, holeW, holeH, radius);
+      ctx.roundRect(hx, bandBotY, holeW, holeH, radius);
+      ctx.fill();
+    }
+    const fSize = Math.max(11, Math.round(outH * my * 0.22));
+    ctx.fillStyle = 'rgba(232, 146, 38, 0.88)';
+    ctx.font = `700 ${fSize}px ui-monospace, SFMono-Regular, monospace`;
+    ctx.textBaseline = 'middle';
+    const edgeTextY = padTop - Math.max(8, Math.round(outH * my * 0.14));
+    ctx.fillText(String(stockTitle || 'ANALOGLAB 400').toUpperCase().slice(0, 32), padX + 4, edgeTextY);
+    const botTextY = padTop + innerH + Math.max(10, Math.round(outH * my * 0.16));
+    ctx.fillText(`${frameNum}  ->`, padX + innerW * 0.46, botTextY);
+  } else if (borderStyle === 3) {
+    // 120 Hasselblad V-Notch along left gate edge
+    ctx.fillStyle = `rgb(${Math.round(bgRgb[0] * 255)}, ${Math.round(bgRgb[1] * 255)}, ${Math.round(bgRgb[2] * 255)})`;
+    const ny = padTop + innerH * 0.5;
+    const nw = Math.max(4, Math.round(innerW * 0.012));
+    const nh = Math.max(8, Math.round(innerH * 0.022));
+    ctx.beginPath();
+    ctx.moveTo(padX - 1, ny - nh);
+    ctx.lineTo(padX + nw, ny);
+    ctx.lineTo(padX - 1, ny + nh);
+    ctx.closePath();
+    ctx.fill();
+  }
+  return c;
+}
+
+/**
+ * Composites 16-bit or 8-bit Film Rebate Borders directly around cropped pixels WITHOUT quantizing interior 16-bit RGB!
+ */
+export function composeBorderOnExportBuffer(pixels, width, height, borderStyle = 0, stockTitle = '', frameLabel = '24A') {
+  const geom = getBorderGeometry(width, height, borderStyle);
+  if (!geom || typeof document === 'undefined') {
+    return { pixels, width, height };
+  }
+  const { outW, outH, padX, padTop } = geom;
+  const overlay = renderBorderOverlayCanvas(geom, stockTitle, frameLabel);
+  const ovData = overlay.getContext('2d').getImageData(0, 0, outW, outH).data;
+
+  const isFloat = pixels instanceof Float32Array;
+  const out = isFloat ? new Float32Array(outW * outH * 4) : new Uint8Array(outW * outH * 4);
+  const inv255 = 1.0 / 255.0;
+
+  // Fill background overlay first
+  if (isFloat) {
+    for (let i = 0; i < outW * outH * 4; i += 4) {
+      out[i] = ovData[i] * inv255;
+      out[i + 1] = ovData[i + 1] * inv255;
+      out[i + 2] = ovData[i + 2] * inv255;
+      out[i + 3] = 1.0;
+    }
+  } else {
+    out.set(ovData);
+  }
+
+  // Copy exact interior rendered pixels, blending only border alpha (e.g. Hasselblad V-notch)
+  for (let y = 0; y < height; y++) {
+    const oy = padTop + y;
+    const srcBase = y * width * 4;
+    const dstBase = (oy * outW + padX) * 4;
+    for (let x = 0; x < width; x++) {
+      const s = srcBase + x * 4;
+      const d = dstBase + x * 4;
+      const oa = ovData[d + 3] * inv255;
+      if (oa <= 0.002) {
+        out[d] = pixels[s];
+        out[d + 1] = pixels[s + 1];
+        out[d + 2] = pixels[s + 2];
+        out[d + 3] = isFloat ? 1.0 : 255;
+      } else if (isFloat) {
+        out[d] = pixels[s] * (1 - oa) + ovData[d] * inv255 * oa;
+        out[d + 1] = pixels[s + 1] * (1 - oa) + ovData[d + 1] * inv255 * oa;
+        out[d + 2] = pixels[s + 2] * (1 - oa) + ovData[d + 2] * inv255 * oa;
+        out[d + 3] = 1.0;
+      } else {
+        out[d] = Math.round(pixels[s] * (1 - oa) + ovData[d] * oa);
+        out[d + 1] = Math.round(pixels[s + 1] * (1 - oa) + ovData[d + 1] * oa);
+        out[d + 2] = Math.round(pixels[s + 2] * (1 - oa) + ovData[d + 2] * oa);
+        out[d + 3] = 255;
+      }
+    }
+  }
+  return { pixels: out, width: outW, height: outH };
 }
 
 /**

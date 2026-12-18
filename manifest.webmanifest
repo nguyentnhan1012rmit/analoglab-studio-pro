@@ -1,10 +1,17 @@
 {
   "name": "AnalogLab Studio Pro",
   "short_name": "AnalogLab",
-  "description": "WebGL2 Linear Photochemical Film Engine, Fujifilm X-Processor 6 & OKLab Optimal Transport Reference Color Transfer",
+  "description": "WebGL2 16-bit Linear Photochemical Film Engine, Fujifilm X-Processor 6 & OKLab Optimal Transport Reference Color Transfer",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#111215",
   "theme_color": "#111215",
-  "icons": []
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

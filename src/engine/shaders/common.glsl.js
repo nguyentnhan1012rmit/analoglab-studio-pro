@@ -115,6 +115,64 @@ vec3 gamutCompressOklabToLinear(vec3 lab) {
   return clamp(oklabToLinearSrgbRaw(vec3(L, u * cOut)), 0.0, 1.0);
 }
 
+// Exact D65 Linear sRGB <-> Linear Display-P3 matrices (row sums = 1.00000000 for exact R=G=B neutral preservation)
+vec3 linearSrgbToLinearP3(vec3 c) {
+  return vec3(
+    dot(c, vec3(0.82246197, 0.17753803, 0.00000000)),
+    dot(c, vec3(0.03319420, 0.96680580, 0.00000000)),
+    dot(c, vec3(0.01708263, 0.07239744, 0.91051993))
+  );
+}
+
+// Constant-hue, constant-lightness perceptual gamut compression in OKLab -> Display-P3 Wide Gamut (encoded in sRGB primaries prior to P3 matrix)
+vec3 gamutCompressOklabToTargetLinear(vec3 lab, int outputGamut) {
+  if (outputGamut == 0) {
+    return gamutCompressOklabToLinear(lab);
+  }
+  float L = clamp(lab.x, 0.0, 1.0);
+  if (L <= 0.0001) return vec3(0.0);
+  if (L >= 0.9999) return vec3(1.0);
+
+  vec3 rawP3 = linearSrgbToLinearP3(oklabToLinearSrgbRaw(vec3(L, lab.yz)));
+  if (rawP3.r >= 0.0 && rawP3.g >= 0.0 && rawP3.b >= 0.0 &&
+      rawP3.r <= 1.0 && rawP3.g <= 1.0 && rawP3.b <= 1.0) {
+    return oklabToLinearSrgbRaw(vec3(L, lab.yz));
+  }
+
+  float C = length(lab.yz);
+  if (C < 1e-6) {
+    return oklabToLinearSrgbRaw(vec3(L, 0.0, 0.0));
+  }
+  vec2 u = lab.yz / C;
+  float lo = 0.0;
+  float hi = max(C * 1.15, 0.44);
+  for (int i = 0; i < 9; i++) {
+    float mid = 0.5 * (lo + hi);
+    vec3 t = linearSrgbToLinearP3(oklabToLinearSrgbRaw(vec3(L, u * mid)));
+    if (t.r >= -1e-5 && t.g >= -1e-5 && t.b >= -1e-5 &&
+        t.r <= 1.00001 && t.g <= 1.00001 && t.b <= 1.00001) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  float cMax = max(1e-5, lo);
+  float knee = 0.88 * cMax;
+  float cOut = C;
+  if (C > knee) {
+    float span = max(1e-5, cMax - knee);
+    cOut = knee + span * (1.0 - exp(-(C - knee) / span));
+  }
+  return oklabToLinearSrgbRaw(vec3(L, u * cOut));
+}
+
+vec3 encodeOutputColor(vec3 linSrgb, int outputGamut) {
+  if (outputGamut == 1) {
+    return linearToSrgb(clamp(linearSrgbToLinearP3(max(linSrgb, vec3(0.0))), 0.0, 1.0));
+  }
+  return linearToSrgb(clamp(linSrgb, 0.0, 1.0));
+}
+
 // WebGL2 Custom Tetrahedral Interpolation (Kuhn 6-Simplex) on native sampler3D
 vec4 sampleLut3DTetrahedral(sampler3D tex, vec3 coord01, float dim) {
   vec3 c = clamp(coord01, 0.0, 1.0) * (dim - 1.0);

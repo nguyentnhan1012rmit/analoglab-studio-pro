@@ -29,11 +29,21 @@ uniform sampler2D u_mip5Tex;          // 1/32 res pyramid
 uniform sampler3D u_filmLut3D;        // 16-bit RGBA16F 33^3 Film Stock / Fuji Sim / Custom .CUBE
 uniform sampler3D u_refLut3D;         // 32-bit float 33^3 OKLab Ref Transfer LUT (Lm, am, bm, skinW)
 uniform sampler2D u_toneCurveTex;     // 256x1 RGBA float spline LUT (master, R, G, B)
+uniform sampler2D u_origSourceTex;    // Raw decoded source for Master Look Intensity & Global Skin Guard
 
 uniform vec4  u_uvRegion;             // (u0, v0, uSpan, vSpan) for seamless 8K tiled export
 uniform vec2  u_resolution;
+uniform vec2  u_imageAspectVec;
+uniform float u_rotateRad;
+uniform float u_rotateZoom;
+uniform int   u_origSourceIsLinear;
+uniform int   u_outputGamut;          // 0 = sRGB, 1 = Display-P3
 uniform int   u_bypass;
 uniform int   u_isCubeBake;
+uniform float u_masterIntensity;      // 0.0 .. 1.50 (1.0 = full grade)
+uniform float u_hkBrilliance;         // 0.0 .. 1.00 Helmholtz-Kohlrausch reversal vibrancy
+uniform float u_skinProtect;          // 0.0 .. 1.00 Global skin hue guard
+uniform int   u_grainModel;           // 0 = Cellular Dye-Cloud, 1 = Stochastic Silver Halide Crystal
 
 // Physical Film Gate & 5-Mip Optics
 uniform vec2  u_virtualGrainDomain;   // Physical film gate cells (e.g. 2400x1600 for 35mm, invariant to FBO px!)
@@ -127,6 +137,44 @@ float cellularDyeCloud(vec2 p) {
   return ((low * 0.42 + crystal * 0.36 + fine * 0.22) - 0.485) * 2.55;
 }
 
+// Crisp High-Acutance Stochastic Poisson Silver Halide Crystal Grain (B&W / Kodachrome / Push)
+float stochasticSilverGrain(vec2 p) {
+  vec2 i = floor(p * 1.35);
+  vec2 f = fract(p * 1.35);
+  float acc = 0.0;
+  for (int dy = -1; dy <= 1; dy++) {
+    for (int dx = -1; dx <= 1; dx++) {
+      vec2 cell = i + vec2(float(dx), float(dy));
+      vec2 rnd = hash22(cell + vec2(7.13, 23.41));
+      vec2 d = (vec2(float(dx), float(dy)) + rnd) - f;
+      float r2 = dot(d, d);
+      float w = exp(-r2 * 4.8) * (rnd.x - 0.48);
+      acc += w;
+    }
+  }
+  return clamp(acc * 2.35, -1.35, 1.35);
+}
+
+float evalOklabSkinWeight(vec3 lab) {
+  float C = length(lab.yz);
+  float hDeg = mod(degrees(atan(lab.z, lab.y)) + 360.0, 360.0);
+  return hueWindowDeg(hDeg, 46.0, 28.0)
+    * smoothstep(0.012, 0.032, C) * (1.0 - smoothstep(0.14, 0.20, C))
+    * smoothstep(0.16, 0.30, lab.x) * (1.0 - smoothstep(0.84, 0.96, lab.x));
+}
+
+vec3 sampleOrigSourceLinear(vec2 globalUv) {
+  vec2 sUv = globalUv;
+  if (abs(u_rotateRad) > 1e-5) {
+    vec2 centered = (globalUv - 0.5) * u_imageAspectVec;
+    float c = cos(-u_rotateRad), s = sin(-u_rotateRad);
+    vec2 rot = mat2(c, -s, s, c) * (centered / max(1.0, u_rotateZoom));
+    sUv = clamp(rot / u_imageAspectVec + 0.5, 0.0, 1.0);
+  }
+  vec3 raw = texture(u_origSourceTex, sUv).rgb;
+  return (u_origSourceIsLinear == 1) ? max(raw, vec3(0.0)) : srgbToLinear(raw);
+}
+
 vec3 applySkinHueGuard(vec3 lab0, vec3 labM, float skinW, float protectAmt) {
   float rawP = clamp(skinW * protectAmt, 0.0, 1.0);
   if (rawP <= 1e-4) return labM;
@@ -202,7 +250,7 @@ void main() {
   float localMaskSoftness = preTexel.a;
 
   if (u_bypass == 1) {
-    fragColor = vec4(linearToSrgb(lin), 1.0);
+    fragColor = vec4(encodeOutputColor(lin, u_outputGamut), 1.0);
     return;
   }
 
@@ -326,6 +374,14 @@ void main() {
     lab.x = clamp(lab.x - dDelta * 0.065 * hkMask, 0.0, 1.0);
   }
 
+  // 7e-bis. Slide HK Brilliance (Helmholtz-Kohlrausch perceptual chroma brilliance lift, zero neutral tint)
+  if (u_hkBrilliance > 0.001) {
+    float C = length(lab.yz);
+    float cMask = smoothstep(0.025, 0.14, C) * (1.0 - smoothstep(0.88, 0.99, lab.x));
+    lab.yz *= (1.0 + 0.38 * u_hkBrilliance * cMask);
+    lab.x = clamp(lab.x + 0.028 * u_hkBrilliance * cMask * (1.0 - lab.x), 0.0, 1.0);
+  }
+
   // 7f. Vibrance & Global Saturation
   if (abs(u_vibrance) > 1e-4 || abs(u_saturation) > 1e-4) {
     float C = length(lab.yz);
@@ -369,11 +425,26 @@ void main() {
     lab.x = clamp(lab.x + u_wheelLift.z * 0.12 * wL + u_wheelGamma.z * 0.12 * wG + u_wheelGain.z * 0.12 * wH, 0.0, 1.0);
   }
 
-  lin = gamutCompressOklabToLinear(lab);
+  // 7h-bis. Global Skin-Tone Hue Guard & Master Look Intensity (0..150%) in OKLab
+  bool needOrig = (u_skinProtect > 0.001) || (abs(u_masterIntensity - 1.0) > 1e-3);
+  if (needOrig) {
+    vec3 origLin = sampleOrigSourceLinear(globalUv);
+    vec3 origLab = linearSrgbToOklab(min(origLin, vec3(1.0)));
+    if (u_skinProtect > 0.001) {
+      float skW = evalOklabSkinWeight(origLab);
+      lab = applySkinHueGuard(origLab, lab, skW, u_skinProtect);
+    }
+    if (abs(u_masterIntensity - 1.0) > 1e-3) {
+      lab = mix(origLab, lab, clamp(u_masterIntensity, 0.0, 1.5));
+      lab.x = clamp(lab.x, 0.0, 1.0);
+    }
+  }
+
+  lin = gamutCompressOklabToTargetLinear(lab, u_outputGamut);
 
   // 7i. 16-Bit Monotone Cubic Spline Tone Curve
   if (u_curveEnabled == 1) {
-    vec3 s = linearToSrgb(lin);
+    vec3 s = linearToSrgb(clamp(lin, 0.0, 1.0));
     float rM = texture(u_toneCurveTex, vec2(s.r, 0.5)).r;
     float gM = texture(u_toneCurveTex, vec2(s.g, 0.5)).r;
     float bM = texture(u_toneCurveTex, vec2(s.b, 0.5)).r;
@@ -390,20 +461,25 @@ void main() {
     lin *= pow(1.0 / (1.0 + r2 * u_vignette * 1.15), 2.0);
   }
 
-  // 9. Resolution-Independent Physical Gate Millimeter Cellular 3-Layer Film Grain
+  // 9. Resolution-Independent Physical Gate Millimeter Cellular or Stochastic Silver Halide Film Grain
   if (u_isCubeBake == 0 && u_grainAmt > 0.002) {
-    float gMid = cellularDyeCloud(gateCoord);
-    float gTop = cellularDyeCloud(gateCoord * 1.19 + vec2(41.2, 19.8));
-    float gBot = cellularDyeCloud(gateCoord * 0.81 + vec2(73.5, 57.1));
+    float gMid = (u_grainModel == 1) ? stochasticSilverGrain(gateCoord) : cellularDyeCloud(gateCoord);
+    float gTop = (u_grainModel == 1)
+      ? stochasticSilverGrain(gateCoord * 1.27 + vec2(41.2, 19.8))
+      : cellularDyeCloud(gateCoord * 1.19 + vec2(41.2, 19.8));
+    float gBot = (u_grainModel == 1)
+      ? stochasticSilverGrain(gateCoord * 0.83 + vec2(73.5, 57.1))
+      : cellularDyeCloud(gateCoord * 0.81 + vec2(73.5, 57.1));
 
-    float y = luma709(lin);
+    float y = luma709(max(lin, vec3(0.0)));
     float yP = pow(clamp(y, 0.0, 1.0), 1.0 / 2.2);
     float env = smoothstep(0.02, 0.22, yP) * (1.0 - 0.72 * smoothstep(0.68, 0.99, yP));
     float amp = u_grainAmt * 0.058 * (0.72 + 0.58 * u_grainRough) * env * u_grainNyquistGain;
 
-    if (u_filmIsBW == 1 || u_labChromaScale == 0.0) {
+    if (u_filmIsBW == 1 || u_labChromaScale == 0.0 || u_grainModel == 1) {
       float mono = gMid * 0.65 + gTop * 0.35;
-      lin = clamp(lin * (1.0 + mono * amp * 1.8), 0.0, 1.0);
+      float mult = (u_grainModel == 1 && u_filmIsBW == 0) ? 1.45 : 1.8;
+      lin = clamp(lin * (1.0 + mono * amp * mult), 0.0, 1.0);
     } else {
       float lumaNoise = gMid * 0.72 + gTop * 0.14 + gBot * 0.14;
       vec3 dyeNoise = vec3(
@@ -415,7 +491,7 @@ void main() {
     }
   }
 
-  // 10. Final Exact IEC sRGB Output Encoding
-  fragColor = vec4(linearToSrgb(lin), 1.0);
+  // 10. Final Exact Output Encoding (IEC sRGB or True D65 Display-P3)
+  fragColor = vec4(encodeOutputColor(lin, u_outputGamut), 1.0);
 }
 `;

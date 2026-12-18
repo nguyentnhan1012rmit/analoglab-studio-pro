@@ -10,21 +10,29 @@
 import FujiSimulationEngine from './color-science/fujiSimulation.js';
 import { linearSrgbToOklab, srgbToLinear } from './color-science/colorMath.js';
 import { WebGLFilmEngine } from './engine/webglEngine.js';
-import { StudioStore, bakeAllToneCurvesRgba } from './state/store.js';
+import { StudioStore, bakeAllToneCurvesRgba, createDefaultState, isModuleModified } from './state/store.js';
 import { saveStudioSession, loadStudioSession } from './state/projectDb.js';
 import { createStartupReferenceCanvas } from './io/referenceChart.js';
-import { loadImageFile, extractSampleRgba, tryDecodePng16Bit } from './io/imageLoader.js';
+import {
+  loadImageFile,
+  extractSampleRgba,
+  tryDecodePng16Bit,
+  enforceSourceVaultLru,
+  ensureFrameSourceLoaded
+} from './io/imageLoader.js';
 import { formatExifSummary } from './io/metadataExif.js';
 import { triggerDownloadBlob } from './io/exporter.js';
-import { parseCubeFile, parseLightroomXmp } from './io/presetIo.js';
+import { parseCubeFile, parseLightroomXmp, parseStudioJsonRecipe, sanitizeRecipeState } from './io/presetIo.js';
 import { ToneCurveEditor } from './ui/curveEditor.js';
 import { CommandPalette } from './ui/cmdPalette.js';
 import { ColorWheels2DController } from './ui/colorWheels2D.js';
 import { LocalMaskController } from './ui/maskOverlay.js';
-import { handleEyedropperClick } from './ui/eyedropper.js';
+import { handleEyedropperClick, clientXYToImageUv } from './ui/eyedropper.js';
 import { StockBrowserController } from './ui/stockBrowser.js';
 import { RefPanelController } from './ui/refPanel.js';
+import { SimpleModeController } from './ui/simpleModePanel.js';
 import { runMasteringExport } from './ui/exportController.js';
+import { escapeHtml, SVG_EYE_OPEN, SVG_EYE_OFF, SVG_RESET_XS } from './ui/domSafe.js';
 import { attachQaBridge } from './qa/gpuAudit.js';
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +51,12 @@ class AnalogLabApp {
     this.isDraggingSplit = false;
     this.isPanning = false;
     this.panLast = [0, 0];
+    this.lastPointerUv = [0.5, 0.5];
+    this.isProofHeld = false;
+    this.ribbonOpen = false;
+    this.ribbonJobs = [];
+    this.ribbonIdleId = 0;
+    this.exportAbortCtrl = null;
 
     this.curveEditor = new ToneCurveEditor($('curveCanvas'), this.store, () => {
       this._syncCurveToGpu();
@@ -56,29 +70,36 @@ class AnalogLabApp {
     this.refPanel = new RefPanelController(
       this.engine, this.store, () => this.rollFrames[this.activeFrameIdx], () => this.manifest, (m) => this.showToast(m)
     );
+    this.simplePanel = new SimpleModeController(this);
     this.cmdPalette = new CommandPalette($('cmdBackdrop'), $('cmdInput'), $('cmdResults'), () => this._buildCommandList());
   }
 
   async init() {
     this._setupStartupScene();
+    this._setupModuleHeaders();
+    this._bindVernierAndEditableValues();
     this._bindUI();
     this.stockBrowser.renderFujiLists();
     this._renderUserPresets();
 
     await this._load16BitMasterAtlas();
+    this.simplePanel.renderPopularLooks(this.manifest);
     await this._restoreSessionFromIndexedDb();
 
     this.store.subscribe((snap) => {
       this._syncControlsFromState(snap);
+      this.simplePanel.syncControls(snap);
       this.refPanel.onStateChanged(snap);
       if (this.rollFrames[this.activeFrameIdx]) {
         this.rollFrames[this.activeFrameIdx].state = JSON.parse(JSON.stringify(this.store.state));
+        this.rollFrames[this.activeFrameIdx].historyBundle = this.store.exportHistoryBundle();
       }
       this._scheduleIndexedDbAutoSave();
       this.scheduleRender();
     });
 
     this._syncControlsFromState(this.store.getState());
+    this.simplePanel.syncControls(this.store.getState());
     this.scheduleRender();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -132,8 +153,20 @@ class AnalogLabApp {
   async _restoreSessionFromIndexedDb() {
     if (new URLSearchParams(location.search).get('qa') === '1') return;
     const saved = await loadStudioSession();
+    if (saved?.customCubeFloat && saved?.customCubeSize >= 2) {
+      try {
+        const vol = new Float32Array(saved.customCubeFloat);
+        this.engine.activateCustomCubeLut(saved.customCubeSize, vol, saved.customCubeTitle || 'Custom LUT');
+      } catch (_) {}
+    }
     if (saved?.activeState) {
-      this.store.applyPresetState(saved.activeState, 'Restored Session');
+      const clean = sanitizeRecipeState(saved.activeState);
+      if (clean.filmMode === 'custom' && !this.engine.customLutFloat) {
+        clean.filmMode = 'none';
+        clean.filmEnabled = false;
+        clean.customCubeName = null;
+      }
+      this.store.applyPresetState(clean, 'Restored Session');
       this._syncCurveToGpu();
     }
   }
@@ -141,19 +174,25 @@ class AnalogLabApp {
   _scheduleIndexedDbAutoSave() {
     clearTimeout(this.idbSaveTimer);
     this.idbSaveTimer = setTimeout(() => {
-      saveStudioSession({ activeState: this.store.state });
+      const payload = { activeState: this.store.state };
+      if (this.store.state.filmMode === 'custom' && this.engine.customLutFloat) {
+        payload.customCubeSize = this.engine.filmLutDim;
+        payload.customCubeTitle = this.store.state.customCubeName;
+        payload.customCubeFloat = Array.from(this.engine.customLutFloat);
+      }
+      saveStudioSession(payload);
     }, 650);
   }
 
   async openGpuQaAuditModal() {
     $('qaBackdrop').classList.add('open');
-    $('qaModalTitle').textContent = 'WebGL2 GPU Colorimetric QA Audit v3.0 (Running...)';
-    $('qaAuditOutput').textContent = 'Executing real-GPU 16-bit LUT, Lab Chemistry, Gate Optics, 65^3 CUBE, TIFF16 & Post-LUT Ref Match audit...';
+    $('qaModalTitle').textContent = 'WebGL2 GPU Colorimetric QA Audit v4.0 (Running...)';
+    $('qaAuditOutput').textContent = 'Executing real-GPU 16-bit LUT, Lab Chemistry, Gate Optics, 65^3 CUBE, TIFF16, Display-P3 & Post-LUT Ref Match audit...';
     try {
       const report = await window.__ANALOGLAB_QA__.runFullGpuAudit();
       $('qaModalTitle').textContent = report.passed
-        ? 'WebGL2 GPU Colorimetric QA Audit v3.0 — ALL 10 GATES PASSED'
-        : 'WebGL2 GPU Colorimetric QA Audit v3.0 — CHECK FAILED';
+        ? 'WebGL2 GPU Colorimetric QA Audit v4.0 — ALL 12 GATES PASSED'
+        : 'WebGL2 GPU Colorimetric QA Audit v4.0 — CHECK FAILED';
       $('qaAuditOutput').textContent = JSON.stringify(report, null, 2);
     } catch (err) {
       $('qaModalTitle').textContent = 'WebGL2 GPU Colorimetric QA Audit — ERROR';
@@ -177,11 +216,195 @@ class AnalogLabApp {
       sampleRgba: sampled.rgba,
       sampleW: sampled.width,
       sampleH: sampled.height,
-      state: JSON.parse(JSON.stringify(this.store.state))
+      state: JSON.parse(JSON.stringify(this.store.state)),
+      historyBundle: this.store.exportHistoryBundle()
     }];
     this.activeFrameIdx = 0;
     this.engine.uploadSourceImage(chartCanvas);
     this._renderFilmstrip();
+  }
+
+  _setupModuleHeaders() {
+    document.querySelectorAll('#proModulesScroll .module[data-mod]').forEach((modEl) => {
+      const modKey = modEl.dataset.mod;
+      const head = modEl.querySelector('.module-head');
+      const title = head?.querySelector('.module-title');
+      if (!head || !title || head.querySelector('.mod-head-actions')) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'mod-title-wrap';
+      const dot = document.createElement('span');
+      dot.className = 'mod-dot';
+      title.parentNode.insertBefore(wrap, title);
+      wrap.appendChild(dot);
+      wrap.appendChild(title);
+
+      const actions = document.createElement('div');
+      actions.className = 'mod-head-actions';
+      const eyeBtn = document.createElement('button');
+      eyeBtn.type = 'button';
+      eyeBtn.className = 'mod-icon-btn';
+      eyeBtn.dataset.modBypass = modKey;
+      eyeBtn.title = 'Temporarily Bypass Module';
+      eyeBtn.innerHTML = SVG_EYE_OPEN;
+      eyeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.store.toggleModuleBypass(modKey);
+      });
+
+      const rstBtn = document.createElement('button');
+      rstBtn.type = 'button';
+      rstBtn.className = 'mod-icon-btn';
+      rstBtn.title = 'Reset Module to Default';
+      rstBtn.innerHTML = SVG_RESET_XS;
+      rstBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.store.resetModule(modKey);
+        if (modKey === 'curve') {
+          this._syncCurveToGpu();
+          this.curveEditor.draw();
+        }
+        this.showToast(`Reset ${modKey} module`);
+      });
+
+      actions.appendChild(eyeBtn);
+      actions.appendChild(rstBtn);
+      head.appendChild(actions);
+    });
+  }
+
+  _bindVernierAndEditableValues() {
+    // Shift-key 0.1x Vernier fine precision stepping on all sliders
+    document.querySelectorAll('input[type="range"]').forEach((rng) => {
+      const baseStep = Number(rng.step) || 1;
+      rng.dataset.baseStep = String(baseStep);
+      const updateStep = (fine) => {
+        rng.step = fine ? String(Math.max(0.001, baseStep * 0.1)) : String(baseStep);
+      };
+      rng.addEventListener('pointerdown', (e) => updateStep(e.shiftKey));
+      rng.addEventListener('keydown', (e) => updateStep(e.shiftKey));
+      rng.addEventListener('pointerup', () => updateStep(false));
+    });
+
+    // Double-click or click on numeric readout .ctrl-val to type an exact value
+    document.querySelectorAll('.ctrl-row').forEach((row) => {
+      const valEl = row.querySelector('.ctrl-val');
+      const rng = row.querySelector('input[type="range"]');
+      if (!valEl || !rng) return;
+      valEl.title = 'Double-click or click to type exact value';
+      valEl.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        if (row.querySelector('.ctrl-val-edit')) return;
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.className = 'ctrl-val-edit';
+        inp.min = rng.min;
+        inp.max = rng.max;
+        inp.step = 'any';
+        inp.value = rng.value;
+        valEl.style.display = 'none';
+        valEl.parentNode.appendChild(inp);
+        inp.focus();
+        inp.select();
+
+        const commit = (apply) => {
+          if (!inp.isConnected) return;
+          if (apply) {
+            const num = parseFloat(inp.value);
+            if (Number.isFinite(num)) {
+              const clamped = Math.max(Number(rng.min), Math.min(Number(rng.max), num));
+              rng.value = String(clamped);
+              rng.dispatchEvent(new Event('input', { bubbles: true }));
+              rng.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+          inp.remove();
+          valEl.style.display = '';
+        };
+        inp.addEventListener('keydown', (ke) => {
+          if (ke.key === 'Enter') { ke.preventDefault(); commit(true); }
+          else if (ke.key === 'Escape') { ke.preventDefault(); commit(false); }
+        });
+        inp.addEventListener('blur', () => commit(true));
+      });
+    });
+  }
+
+  openExportStudioModal() {
+    const curFrame = this.rollFrames[this.activeFrameIdx];
+    const snap = this.store.getState();
+    const meta = $('exportStudioMeta');
+    if (meta && curFrame) {
+      meta.textContent = `${curFrame.name} · ${curFrame.width}x${curFrame.height}${curFrame.is16Bit ? ' · 16-bit Source' : ''} · ${snap.colorSpace.toUpperCase()} · Roll Frames: ${this.rollFrames.length}`;
+    }
+    $('exportProgressWrap').style.display = 'none';
+    $('exportStudioBackdrop').classList.add('open');
+  }
+
+  _toggleFilmRibbon() {
+    this.ribbonOpen = !this.ribbonOpen;
+    $('liveFilmRibbon')?.classList.toggle('open', this.ribbonOpen);
+    $('btnToggleFilmRibbon')?.classList.toggle('active', this.ribbonOpen);
+    if (this.ribbonOpen) this._renderLiveFilmRibbon();
+  }
+
+  _renderLiveFilmRibbon() {
+    const list = $('liveRibbonList');
+    if (!list || !this.ribbonOpen) return;
+    const frameId = this.rollFrames[this.activeFrameIdx]?.id || 'init';
+    const stocks = (this.manifest?.stocks || []).slice(0, 18);
+    list.innerHTML = '';
+    this.ribbonJobs = [];
+
+    for (const st of stocks) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ribbon-card';
+      card.dataset.rstock = String(st.index);
+      const tKey = `${frameId}_analog_${st.index}`;
+      const cached = this.stockBrowser.thumbCache.get(tKey) || '';
+      card.innerHTML = `<img src="${cached}" alt="${escapeHtml(st.name)}" /><span>${escapeHtml(st.name)}</span>`;
+      card.addEventListener('click', () => this.store.selectAnalogStock(st));
+      list.appendChild(card);
+
+      if (!cached) {
+        this.ribbonJobs.push({ tKey, stockIndex: st.index, imgEl: card.querySelector('img') });
+      }
+    }
+    this._syncRibbonActiveState();
+    this._scheduleRibbonIdleDrain();
+  }
+
+  _syncRibbonActiveState() {
+    const snap = this.store.state;
+    $('liveRibbonList')?.querySelectorAll('.ribbon-card').forEach((card) => {
+      const match = snap.filmEnabled && snap.filmMode === 'analog' && Number(card.dataset.rstock) === snap.analogStockIndex;
+      card.classList.toggle('active', Boolean(match));
+    });
+  }
+
+  _scheduleRibbonIdleDrain() {
+    if (!this.ribbonOpen || !this.ribbonJobs.length || this.ribbonIdleId) return;
+    const runner = window.requestIdleCallback || ((cb) => setTimeout(() => cb({ timeRemaining: () => 8 }), 20));
+    this.ribbonIdleId = runner((deadline) => {
+      this.ribbonIdleId = 0;
+      while (this.ribbonJobs.length && (deadline.timeRemaining() > 3 || !window.requestIdleCallback)) {
+        const job = this.ribbonJobs.shift();
+        const url = this.engine.renderLiveMiniThumbnailDataUrl({
+          ...createDefaultState(),
+          isPureIdentity: false,
+          filmMode: 'analog',
+          filmEnabled: true,
+          analogStockIndex: job.stockIndex,
+          filmStrength: 100
+        }, 64, 40);
+        this.stockBrowser.thumbCache.set(job.tKey, url);
+        if (job.imgEl?.isConnected) job.imgEl.src = url;
+        if (!window.requestIdleCallback) break;
+      }
+      this.scheduleRender();
+      if (this.ribbonJobs.length && this.ribbonOpen) this._scheduleRibbonIdleDrain();
+    });
   }
 
   _updatePipelineBadge() {
@@ -233,6 +456,49 @@ class AnalogLabApp {
     document.querySelectorAll('[data-collapse]').forEach((head) => {
       head.addEventListener('click', () => head.parentElement.classList.toggle('collapsed'));
     });
+
+    $('uiModeSeg')?.querySelectorAll('[data-uimode]').forEach((btn) => {
+      btn.addEventListener('click', () => this._switchUiMode(btn.dataset.uimode));
+    });
+
+    $('btnTopSimpleSave')?.addEventListener('click', () => {
+      runMasteringExport(this, 'jpeg').catch((err) => this.showToast(`Save failed: ${err.message}`));
+    });
+    $('btnOpenExportStudio')?.addEventListener('click', () => this.openExportStudioModal());
+    $('btnCloseExportStudio')?.addEventListener('click', () => $('exportStudioBackdrop')?.classList.remove('open'));
+    $('exportStudioBackdrop')?.addEventListener('click', (e) => {
+      if (e.target === $('exportStudioBackdrop')) $('exportStudioBackdrop').classList.remove('open');
+    });
+    $('btnAbortExport')?.addEventListener('click', () => {
+      this.exportAbortCtrl?.abort();
+    });
+    $('exportStudioCards')?.querySelectorAll('.export-card[data-expfmt]').forEach((card) => {
+      card.addEventListener('click', async () => {
+        const fmt = card.dataset.expfmt;
+        const wrap = $('exportProgressWrap');
+        const fill = $('exportProgressFill');
+        const msg = $('exportProgressMsg');
+        this.exportAbortCtrl = new AbortController();
+        if (wrap) wrap.style.display = 'block';
+        if (fill) fill.style.width = '5%';
+        if (msg) msg.textContent = 'Preparing export...';
+        try {
+          await runMasteringExport(this, fmt, {
+            signal: this.exportAbortCtrl.signal,
+            onProgress: (pct, text) => {
+              if (fill) fill.style.width = `${Math.round(pct * 100)}%`;
+              if (msg && text) msg.textContent = text;
+            }
+          });
+          setTimeout(() => $('exportStudioBackdrop')?.classList.remove('open'), 350);
+        } catch (err) {
+          this.showToast(err.message || 'Export failed');
+          if (wrap) wrap.style.display = 'none';
+        }
+      });
+    });
+
+    $('btnToggleFilmRibbon')?.addEventListener('click', () => this._toggleFilmRibbon());
 
     document.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => this.store.patch({ viewMode: btn.dataset.view }));
@@ -309,14 +575,52 @@ class AnalogLabApp {
       e.target.value = '';
     });
 
+    // Inline non-blocking Save Recipe + Import/Export JSON + Copy Look
     $('btnSavePreset').addEventListener('click', () => {
-      const name = prompt('Enter a name for this Studio Recipe:');
-      if (name) { this.store.saveUserPreset(name); this._renderUserPresets(); this.showToast(`Saved recipe "${name}"`); }
+      const box = $('savePresetInlineBox');
+      if (box) {
+        box.style.display = 'flex';
+        const inp = $('savePresetNameInput');
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
     });
+    const commitInlinePreset = () => {
+      const inp = $('savePresetNameInput');
+      const name = inp?.value?.trim();
+      if (!name) return;
+      this.store.saveUserPreset(name);
+      this._renderUserPresets();
+      $('savePresetInlineBox').style.display = 'none';
+      this.showToast(`Saved recipe "${name}"`);
+    };
+    $('btnConfirmSavePreset')?.addEventListener('click', commitInlinePreset);
+    $('btnCancelSavePreset')?.addEventListener('click', () => { $('savePresetInlineBox').style.display = 'none'; });
+    $('savePresetNameInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commitInlinePreset(); }
+      else if (e.key === 'Escape') { $('savePresetInlineBox').style.display = 'none'; }
+    });
+
+    $('btnImportJsonRecipe')?.addEventListener('click', () => $('jsonFileInput')?.click());
+    $('jsonFileInput')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const { name, state } = parseStudioJsonRecipe(await f.text());
+        this.store.applyPresetState(state, name);
+        this._syncCurveToGpu();
+        this.showToast(`Imported JSON Recipe: ${name}`);
+      } catch (err) { this.showToast(`JSON Error: ${err.message}`); }
+      e.target.value = '';
+    });
+
     $('btnExportJsonRecipe').addEventListener('click', () => {
-      const payload = JSON.stringify({ engine: 'AnalogLab Studio Pro 3.0', state: this.store.state }, null, 2);
-      triggerDownloadBlob(new Blob([payload], { type: 'application/json' }), 'analoglab-recipe-v3.json');
+      const payload = JSON.stringify({ engine: 'AnalogLab Studio Pro 4.0', state: this.store.state }, null, 2);
+      triggerDownloadBlob(new Blob([payload], { type: 'application/json' }), 'analoglab-recipe-v4.json');
       this.showToast('Exported JSON recipe');
+    });
+    $('btnCopyGrade')?.addEventListener('click', () => {
+      this.store.copyGradeClipboard();
+      this.showToast('Copied active grade (Cmd/Ctrl+Shift+V to paste)');
     });
 
     // Hardware Scopes
@@ -345,6 +649,7 @@ class AnalogLabApp {
     bindSeg('segFujiDr', 'fujiDr');
 
     this._sliderDefs = [
+      ['rng_masterIntensity', 'masterIntensity', 100, (v) => `${Math.round(v)}%`],
       ['rng_filmStrength', 'filmStrength', 100, (v) => `${v}%`],
       ['rng_fujiWbShiftR', 'fujiWbShiftR', 0, (v) => `${v > 0 ? '+' : ''}${v}`],
       ['rng_fujiWbShiftB', 'fujiWbShiftB', 0, (v) => `${v > 0 ? '+' : ''}${v}`],
@@ -375,6 +680,12 @@ class AnalogLabApp {
       ['rng_grainAmt', 'grainAmt', 0, (v) => `${v}%`],
       ['rng_grainSize', 'grainSize', 26, (v) => `${v}`],
       ['rng_grainRough', 'grainRough', 35, (v) => `${v}`],
+      ['rng_preFlash', 'preFlash', 0, (v) => `${Math.round(v)}%`],
+      ['rng_hkBrilliance', 'hkBrilliance', 0, (v) => `${Math.round(v)}%`],
+      ['rng_skinProtect', 'skinProtect', 0, (v) => `${Math.round(v)}%`],
+      ['rng_portraitFill', 'portraitFill', 0, (v) => `${Math.round(v)}%`],
+      ['rng_xenonFlash', 'xenonFlash', 0, (v) => `${Math.round(v)}%`],
+      ['rng_flashWarmth', 'flashWarmth', 0, (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`],
       ['rng_rotateDeg', 'rotateDeg', 0, (v) => `${Number(v).toFixed(1)} deg`]
     ];
     for (const [elId, key, defVal] of this._sliderDefs) {
@@ -458,9 +769,16 @@ class AnalogLabApp {
 
     // Selects & Viewport Tools
     $('gateFormatSelect').addEventListener('change', (e) => this.store.patch({ gateFormatId: e.target.value }, 'Physical Gate Format'));
+    $('grainModelSelect')?.addEventListener('change', (e) => this.store.patch({ grainModel: e.target.value }, 'Grain Structure'));
+    $('wrattenFilterSelect')?.addEventListener('change', (e) => this.store.patch({ wrattenFilter: e.target.value }, 'Wratten Filter'));
+    $('bwDeveloperSelect')?.addEventListener('change', (e) => this.store.patch({ bwDeveloper: e.target.value }, 'B&W Developer'));
     $('gateAspectSelect').addEventListener('change', (e) => this.store.patch({ gateAspect: Number(e.target.value) }, 'Gate Crop'));
     $('borderStyleSelect').addEventListener('change', (e) => this.store.patch({ borderStyle: Number(e.target.value) }, 'Rebate Border'));
     $('matteSelect').addEventListener('change', (e) => this.store.patch({ mattePreset: e.target.value }));
+    $('proxyCapSelect')?.addEventListener('change', (e) => {
+      this.engine.setInteractiveResolutionCap(Number(e.target.value));
+      this.scheduleRender();
+    });
     $('colorSpaceSelect').addEventListener('change', (e) => this.store.patch({ colorSpace: e.target.value }));
 
     $('btnPeekOriginal').addEventListener('pointerdown', () => this.store.patch({ peekOriginal: true }));
@@ -481,7 +799,11 @@ class AnalogLabApp {
       if (next === 'neg_picker') this.showToast('Film Rebate Picker Active · Click unexposed orange film border');
     });
     $('btnZoomFit').addEventListener('click', () => { this.engine.zoom = 1.0; this.engine.panX = 0; this.engine.panY = 0; this.scheduleRender(); });
-    $('btnZoom100').addEventListener('click', () => { this.engine.zoom = 2.0; this.scheduleRender(); });
+    $('btnZoom100').addEventListener('click', () => {
+      if (this.engine.zoom > 1.05) { this.engine.zoom = 1.0; this.engine.panX = 0; this.engine.panY = 0; }
+      else { this.engine.zoom = 2.0; }
+      this.scheduleRender();
+    });
     $('btnSyncAllRoll').addEventListener('click', () => {
       const snap = JSON.parse(JSON.stringify(this.store.state));
       for (const f of this.rollFrames) f.state = JSON.parse(JSON.stringify(snap));
@@ -523,6 +845,10 @@ class AnalogLabApp {
     });
 
     canvas.addEventListener('pointermove', (e) => {
+      const uv = clientXYToImageUv(canvas, this.engine, this.store.state, e.clientX, e.clientY);
+      if (uv.inside) this.lastPointerUv = [uv.u, uv.v];
+      if (this.isProofHeld) this._updateNativeProofLoupe();
+
       if (this.maskCtrl.onPointerMove(e.clientX, e.clientY)) return;
       const rect = canvas.getBoundingClientRect();
       const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -555,6 +881,50 @@ class AnalogLabApp {
     canvas.addEventListener('pointercancel', stopPtr);
   }
 
+  _switchUiMode(nextMode) {
+    const mode = nextMode === 'simple' ? 'simple' : 'pro';
+    if (mode === 'simple') {
+      // Ensure left dock stays on a visible tab & viewMode is clean in Simple mode without altering active color grade
+      const activeTab = document.querySelector('.dock-tab.active')?.dataset?.ltab;
+      if (activeTab === 'fuji') {
+        document.querySelectorAll('.dock-tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        document.querySelector('.dock-tab[data-ltab="analog"]')?.classList.add('active');
+        $('pane-analog')?.classList.add('active');
+      }
+      if (this.store.state.viewMode === 'compare3') {
+        this.store.patch({ viewMode: 'loupe' });
+      }
+    }
+    this.store.setUiMode(mode);
+    this.showToast(mode === 'simple' ? 'Switched to Simple Guided Mode' : 'Switched to Pro Studio Mode');
+  }
+
+  _updateNativeProofLoupe() {
+    const box = $('nativeProofLoupe');
+    const img = $('nativeProofImg');
+    const lbl = $('nativeProofLabel');
+    if (!box || !img) return;
+    if (!this.isProofHeld) {
+      box.classList.remove('visible');
+      return;
+    }
+    const { url, fullW, fullH } = this.engine.renderNativeProofPatchDataUrl(
+      this.store.getState(), this.lastPointerUv[0], this.lastPointerUv[1], 176
+    );
+    img.src = url;
+    if (lbl) lbl.textContent = `1:1 NATIVE PROOF (${fullW}x${fullH})`;
+    box.classList.add('visible');
+  }
+
+  _cycleMatteBackdrop() {
+    const order = ['charcoal', 'grey50', 'obsidian', 'rag'];
+    const cur = this.store.state.mattePreset || 'charcoal';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    this.store.patch({ mattePreset: next });
+    this.showToast(`Backdrop Matte: ${next.toUpperCase()}`);
+  }
+
   _bindDockSplitters() {
     const bind = (el, cssVar, isLeft, minW, maxW) => {
       let active = false;
@@ -576,6 +946,21 @@ class AnalogLabApp {
     window.addEventListener('keydown', (e) => {
       const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.cmdPalette.open(); return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); this.openExportStudioModal(); return; }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'c' && !isInput) {
+        e.preventDefault();
+        this.store.copyGradeClipboard();
+        this.showToast('Copied active grade recipe');
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'v' && !isInput) {
+        e.preventDefault();
+        if (this.store.pasteGradeClipboard()) {
+          this._syncCurveToGpu();
+          this.showToast('Pasted grade recipe');
+        }
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !isInput) {
         e.preventDefault();
         if (e.shiftKey) this.store.redo(); else this.store.undo();
@@ -584,20 +969,32 @@ class AnalogLabApp {
       }
       if (isInput) return;
       const k = e.key.toLowerCase();
+      if (e.key === 'Tab' && e.shiftKey) {
+        e.preventDefault();
+        this._switchUiMode(this.store.uiMode === 'pro' ? 'simple' : 'pro');
+        return;
+      }
       if (e.key === '\\') { e.preventDefault(); if (!this.store.state.peekOriginal) this.store.patch({ peekOriginal: true }); }
       else if (k === 'd') this.store.patch({ viewMode: 'loupe' });
       else if (k === 'y') this.store.patch({ viewMode: this.store.state.viewMode === 'split' ? 'loupe' : 'split' });
       else if (k === 'r') this.store.patch({ viewMode: this.store.state.viewMode === 'compare3' ? 'loupe' : 'compare3' });
+      else if (k === 'b') this._cycleMatteBackdrop();
       else if (k === 'j') this.store.patch({ zebraEnabled: !this.store.state.zebraEnabled });
       else if (k === 'f') this.store.patch({ falseColorEnabled: !this.store.state.falseColorEnabled });
       else if (k === 'w') $('btnWbPicker').click();
       else if (k === 'n') $('btnNegPicker').click();
-      else if (k === 'z' && !e.repeat) { this.engine.zoom = 2.0; this.scheduleRender(); }
+      else if (k === 'z' && !e.repeat) {
+        this.isProofHeld = true;
+        this._updateNativeProofLoupe();
+      }
       else if (e.key === 'Tab') { e.preventDefault(); $('workspaceRoot').classList.toggle('cinema-mode'); this.scheduleRender(); }
     });
     window.addEventListener('keyup', (e) => {
       if (e.key === '\\' && this.store.state.peekOriginal) this.store.patch({ peekOriginal: false });
-      else if (e.key.toLowerCase() === 'z') { this.engine.zoom = 1.0; this.engine.panX = 0; this.engine.panY = 0; this.scheduleRender(); }
+      else if (e.key.toLowerCase() === 'z' && this.isProofHeld) {
+        this.isProofHeld = false;
+        this._updateNativeProofLoupe();
+      }
     });
   }
 
@@ -611,10 +1008,10 @@ class AnalogLabApp {
     for (const p of this.store.userPresets) {
       const row = document.createElement('div');
       row.className = 'stock-row';
-      row.innerHTML = `<div class="stock-row-left"><span class="stock-name">${p.name}</span><span class="stock-meta">${p.savedAt.slice(0, 10)}</span></div><button type="button" data-del="${p.id}" style="padding:2px 6px; font-size:10px;">Del</button>`;
+      row.innerHTML = `<div class="stock-row-left"><span class="stock-name">${escapeHtml(p.name)}</span><span class="stock-meta">${escapeHtml(String(p.savedAt || '').slice(0, 10))}</span></div><button type="button" data-del="${escapeHtml(p.id)}" style="padding:2px 6px; font-size:10px;">Del</button>`;
       row.addEventListener('click', (e) => {
         if (e.target.dataset.del) { this.store.deleteUserPreset(p.id); this._renderUserPresets(); return; }
-        this.store.applyPresetState(p.state, p.name);
+        this.store.applyPresetState(sanitizeRecipeState(p.state), p.name);
         this._syncCurveToGpu();
         this.showToast(`Applied recipe "${p.name}"`);
       });
@@ -629,16 +1026,43 @@ class AnalogLabApp {
       const el = document.createElement('div');
       el.className = 'film-thumb' + (idx === this.activeFrameIdx ? ' active' : '');
       el.title = `${frame.name} (${frame.width}x${frame.height}${frame.is16Bit ? ' · 16-bit' : ''})`;
-      el.innerHTML = `<img src="${frame.thumbUrl}" alt="${frame.name}" /><span class="film-thumb-idx">${String(idx + 1).padStart(2, '0')}A</span>`;
-      el.addEventListener('click', () => this.activateRollFrame(idx));
+      const delBtn = this.rollFrames.length > 1
+        ? `<button type="button" class="film-thumb-del" data-rfrm="${idx}" title="Remove Frame">x</button>`
+        : '';
+      el.innerHTML = `<img src="${frame.thumbUrl}" alt="${escapeHtml(frame.name)}" /><span class="film-thumb-idx">${String(idx + 1).padStart(2, '0')}A</span>${delBtn}`;
+      el.addEventListener('click', (e) => {
+        if (e.target?.dataset?.rfrm !== undefined) {
+          e.stopPropagation();
+          this.removeRollFrame(Number(e.target.dataset.rfrm));
+          return;
+        }
+        this.activateRollFrame(idx);
+      });
       list.appendChild(el);
     });
   }
 
-  activateRollFrame(idx) {
+  removeRollFrame(idx) {
+    if (this.rollFrames.length <= 1 || idx < 0 || idx >= this.rollFrames.length) return;
+    this.rollFrames.splice(idx, 1);
+    const nextIdx = Math.min(idx, this.rollFrames.length - 1);
+    this.activeFrameIdx = nextIdx;
+    this.activateRollFrame(nextIdx, { skipSaveCurrent: true });
+  }
+
+  async activateRollFrame(idx, opts = {}) {
     if (idx < 0 || idx >= this.rollFrames.length) return;
+    if (!opts.skipSaveCurrent && this.rollFrames[this.activeFrameIdx]) {
+      this.rollFrames[this.activeFrameIdx].historyBundle = this.store.exportHistoryBundle();
+      this.rollFrames[this.activeFrameIdx].state = JSON.parse(JSON.stringify(this.store.state));
+    }
+
+    const prevIdx = this.activeFrameIdx;
     this.activeFrameIdx = idx;
     const f = this.rollFrames[idx];
+    await ensureFrameSourceLoaded(f);
+    enforceSourceVaultLru(this.rollFrames, [idx, prevIdx], 2);
+
     if (f.is16Bit && f.floatRgba) this.engine.uploadSourceFloat16Bit(f.floatRgba, f.width, f.height, Boolean(f.isLinear));
     else this.engine.uploadSourceImage(f.element);
 
@@ -647,11 +1071,16 @@ class AnalogLabApp {
     if (exifStr) { exifEl.textContent = exifStr; exifEl.style.display = 'inline-block'; }
     else { exifEl.style.display = 'none'; }
 
-    this.store.state = JSON.parse(JSON.stringify(f.state));
+    if (f.historyBundle) {
+      this.store.restoreHistoryBundle(f.historyBundle);
+    } else {
+      this.store.initFreshHistory(f.state, f.name);
+      f.historyBundle = this.store.exportHistoryBundle();
+    }
     this._syncCurveToGpu();
-    this.store._emit();
     this._renderFilmstrip();
     this.stockBrowser.invalidateThumbnails();
+    if (this.ribbonOpen) this._renderLiveFilmRibbon();
     if (this.refPanel.refSourceData) this.refPanel.recomputeRefLutAsync();
   }
 
@@ -659,22 +1088,41 @@ class AnalogLabApp {
     let added = 0;
     for (const file of files) {
       const lower = file.name.toLowerCase();
+      if (lower.endsWith('.json')) {
+        try {
+          const { name, state } = parseStudioJsonRecipe(await file.text());
+          this.store.applyPresetState(state, name);
+          this._syncCurveToGpu();
+          this.showToast(`Applied JSON recipe: ${name}`);
+        } catch (err) { this.showToast(`JSON Error: ${err.message}`); }
+        continue;
+      }
       if (lower.endsWith('.xmp')) {
-        const { name, patch } = parseLightroomXmp(await file.text());
-        this.store.patch(patch, `XMP: ${name}`);
-        this.showToast(`Applied XMP: ${name}`);
+        try {
+          const { name, patch } = parseLightroomXmp(await file.text());
+          this.store.patch(patch, `XMP: ${name}`);
+          this.showToast(`Applied XMP: ${name}`);
+        } catch (err) { this.showToast(`XMP Error: ${err.message}`); }
         continue;
       }
       if (lower.endsWith('.cube')) {
-        const { title, size, floatRgba } = parseCubeFile(await file.text());
-        this.engine.activateCustomCubeLut(size, floatRgba, title);
-        this.store.patch({ filmMode: 'custom', filmEnabled: true, customCubeName: title, filmStrength: 100 }, `LUT: ${title}`);
-        this.showToast(`Loaded .CUBE LUT: ${title}`);
+        try {
+          const { title, size, floatRgba } = parseCubeFile(await file.text());
+          this.engine.activateCustomCubeLut(size, floatRgba, title);
+          this.store.patch({ filmMode: 'custom', filmEnabled: true, customCubeName: title, filmStrength: 100 }, `LUT: ${title}`);
+          this.showToast(`Loaded .CUBE LUT: ${title}`);
+        } catch (err) { this.showToast(`CUBE Error: ${err.message}`); }
         continue;
       }
       try {
         const loaded = await loadImageFile(file);
-        const frame = { id: `frm_${Date.now()}_${added}`, ...loaded, state: JSON.parse(JSON.stringify(this.store.state)) };
+        const curStateCopy = JSON.parse(JSON.stringify(this.store.state));
+        const frame = {
+          id: `frm_${Date.now()}_${added}`,
+          ...loaded,
+          state: curStateCopy,
+          historyBundle: { state: curStateCopy, history: [{ label: loaded.name, state: curStateCopy, ts: Date.now() }], historyIndex: 0 }
+        };
         if (this.rollFrames.length === 1 && this.rollFrames[0].id === 'startup_chart') {
           this.rollFrames = [frame]; this.activeFrameIdx = 0;
         } else {
@@ -684,13 +1132,18 @@ class AnalogLabApp {
       } catch (err) { this.showToast(err.message); }
     }
     if (added > 0) {
-      this.activateRollFrame(this.activeFrameIdx);
+      await this.activateRollFrame(this.activeFrameIdx, { skipSaveCurrent: true });
       const cur = this.rollFrames[this.activeFrameIdx];
       this.showToast(`Loaded ${cur.name} (${cur.width}x${cur.height}${cur.is16Bit ? ' · True 16-bit' : ''})`);
     }
   }
 
   _syncControlsFromState(snap) {
+    document.body.dataset.uiMode = snap.uiMode || 'pro';
+    $('uiModeSeg')?.querySelectorAll('[data-uimode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.uimode === (snap.uiMode || 'pro'));
+    });
+
     if (!snap.filmEnabled || snap.filmMode === 'none') {
       $('activeStockTitle').textContent = 'Pure Original Identity';
       $('activeStockBadge').textContent = snap.isPureIdentity ? 'BYPASS' : 'GRADED';
@@ -760,11 +1213,29 @@ class AnalogLabApp {
     $('rng_gainL').value = Math.round(snap.wheelGain[2] * 100); $('val_gainL').textContent = Math.round(snap.wheelGain[2] * 100);
 
     $('gateFormatSelect').value = snap.gateFormatId || 'full35';
+    if ($('grainModelSelect')) $('grainModelSelect').value = snap.grainModel || 'cellular';
+    if ($('wrattenFilterSelect')) $('wrattenFilterSelect').value = snap.wrattenFilter || 'none';
+    if ($('bwDeveloperSelect')) $('bwDeveloperSelect').value = snap.bwDeveloper || 'none';
     $('gateAspectSelect').value = String(snap.gateAspect);
     $('borderStyleSelect').value = String(snap.borderStyle);
     $('matteSelect').value = snap.mattePreset;
     $('colorSpaceSelect').value = snap.colorSpace || 'srgb';
 
+    // Sync active module dots & eye bypass icons
+    document.querySelectorAll('#proModulesScroll .module[data-mod]').forEach((modEl) => {
+      const mk = modEl.dataset.mod;
+      const modified = isModuleModified(snap, mk);
+      const bypassed = Boolean(snap.moduleBypass?.[mk]);
+      modEl.classList.toggle('is-modified', modified);
+      modEl.classList.toggle('is-bypassed', bypassed);
+      const eyeBtn = modEl.querySelector(`[data-mod-bypass="${mk}"]`);
+      if (eyeBtn) {
+        eyeBtn.classList.toggle('bypassed', bypassed);
+        eyeBtn.innerHTML = bypassed ? SVG_EYE_OFF : SVG_EYE_OPEN;
+      }
+    });
+
+    if (this.ribbonOpen) this._syncRibbonActiveState();
     this._syncHslSliders();
     this.wheels2D.draw(snap);
     this.maskCtrl.syncPanel(snap);
@@ -788,17 +1259,22 @@ class AnalogLabApp {
       cmds.push({ title: rec.name, group: 'Fuji X-T6 Recipe', keywords: `${rec.sim} ${rec.tag}`, run: () => this.store.selectFujiRecipe(rec) });
     }
     cmds.push(
+      { title: 'Mode: Toggle Simple / Pro Studio [Shift+Tab]', group: 'Studio', run: () => this._switchUiMode(this.store.uiMode === 'pro' ? 'simple' : 'pro') },
       { title: 'View: Single Master Loupe [D]', group: 'View', run: () => this.store.patch({ viewMode: 'loupe' }) },
       { title: 'View: Split-Wipe Before / After [Y]', group: 'View', run: () => this.store.patch({ viewMode: 'split' }) },
       { title: 'View: 3-Pane Before / After / Reference [R]', group: 'View', run: () => this.store.patch({ viewMode: 'compare3' }) },
+      { title: 'View: Cycle Backdrop Matte [B]', group: 'View', run: () => this._cycleMatteBackdrop() },
       { title: 'Diagnostics: Toggle Ansel Adams Zone False Color [F]', group: 'View', run: () => this.store.patch({ falseColorEnabled: !this.store.state.falseColorEnabled }) },
       { title: 'Mask: Add Radial Dodge/Burn Mask', group: 'Masks', run: () => this.store.addLocalMask('radial') },
       { title: 'Mask: Add Linear Graduated ND', group: 'Masks', run: () => this.store.addLocalMask('linear') },
+      { title: 'Export: Open Visual Export Studio [Cmd+E]', group: 'Export', run: () => this.openExportStudioModal() },
+      { title: 'Export: 16-bit Lossless Deflate RGB .TIFF', group: 'Export', run: () => runMasteringExport(this, 'tiff16_zip') },
       { title: 'Export: 16-bit Uncompressed RGB .TIFF Master', group: 'Export', run: () => runMasteringExport(this, 'tiff16') },
+      { title: 'Export: Lightroom Exact Profile (.XMP 32^3 RGBTable)', group: 'Export', run: () => runMasteringExport(this, 'xmp_profile') },
       { title: 'Export: 1:1 GPU 65^3 Master .CUBE LUT', group: 'Export', run: () => runMasteringExport(this, 'cube65') },
       { title: 'Export: HaldCLUT Level 8 (64^3 PNG)', group: 'Export', run: () => runMasteringExport(this, 'hald8') },
-      { title: 'Export: Adobe Lightroom Preset (.XMP)', group: 'Export', run: () => runMasteringExport(this, 'xmp') },
-      { title: 'Diagnostics: Run WebGL2 GPU Colorimetric QA Audit v3.0', group: 'QA', keywords: 'deltaE test audit verify', run: () => this.openGpuQaAuditModal() }
+      { title: 'Export: Adobe Lightroom Sliders Preset (.XMP)', group: 'Export', run: () => runMasteringExport(this, 'xmp') },
+      { title: 'Diagnostics: Run WebGL2 GPU Colorimetric QA Audit v4.0', group: 'QA', keywords: 'deltaE test audit verify', run: () => this.openGpuQaAuditModal() }
     );
     return cmds;
   }

@@ -8,6 +8,7 @@
 import FujiSimulationEngine from '../color-science/fujiSimulation.js';
 import { getRecommendedScannerForStock } from '../color-science/labPhysics.js';
 import { createDefaultState } from '../state/store.js';
+import { escapeHtml } from './domSafe.js';
 
 export class StockBrowserController {
   constructor(engine, store, getActiveFrame, onRequestRender) {
@@ -174,10 +175,10 @@ export class StockBrowserController {
       row.innerHTML = `
         ${thumbHtml}
         <div class="stock-row-left">
-          <span class="stock-name">${stock.name}</span>
-          <span class="stock-meta">${stock.brand} · ISO ${stock.iso} · ${stock.grain.type}</span>
+          <span class="stock-name">${escapeHtml(stock.name)}</span>
+          <span class="stock-meta">${escapeHtml(stock.brand)} · ISO ${escapeHtml(stock.iso)} · ${escapeHtml(stock.grain.type)}</span>
         </div>
-        <span class="stock-badge">${stock.process}</span>
+        <span class="stock-badge">${escapeHtml(stock.process)}</span>
       `;
       row.title = stock.description;
       row.addEventListener('click', () => this.store.selectAnalogStock(stock));
@@ -219,10 +220,10 @@ export class StockBrowserController {
       row.innerHTML = `
         ${thumbHtml}
         <div class="stock-row-left">
-          <span class="stock-name">${rec.name}</span>
-          <span class="stock-meta">${rec.desc}</span>
+          <span class="stock-name">${escapeHtml(rec.name)}</span>
+          <span class="stock-meta">${escapeHtml(rec.desc)}</span>
         </div>
-        <span class="stock-badge ${rec.featured ? 'featured' : ''}">${rec.tag.split('·')[0].trim()}</span>
+        <span class="stock-badge ${rec.featured ? 'featured' : ''}">${escapeHtml(rec.tag.split('·')[0].trim())}</span>
       `;
       row.addEventListener('click', () => this.store.selectFujiRecipe(rec));
       recList.appendChild(row);
@@ -264,10 +265,10 @@ export class StockBrowserController {
       row.innerHTML = `
         ${thumbHtml}
         <div class="stock-row-left">
-          <span class="stock-name">${sim.name}</span>
-          <span class="stock-meta">${sim.inspiredBy}</span>
+          <span class="stock-name">${escapeHtml(sim.name)}</span>
+          <span class="stock-meta">${escapeHtml(sim.inspiredBy)}</span>
         </div>
-        <span class="stock-badge ${sim.id === 'forte_chrome' ? 'featured' : ''}">${sim.badge}</span>
+        <span class="stock-badge ${sim.id === 'forte_chrome' ? 'featured' : ''}">${escapeHtml(sim.badge)}</span>
       `;
       row.addEventListener('click', () => this.store.selectFujiSimulation(sim.id));
       simList.appendChild(row);

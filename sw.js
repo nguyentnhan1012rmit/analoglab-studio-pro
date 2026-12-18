@@ -1,9 +1,12 @@
-const CACHE_NAME = 'analoglab-studio-v3';
+const CACHE_NAME = 'analoglab-studio-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './manifest.webmanifest',
+  './assets/icon.svg',
   './luts/master_atlas_33_16bit.png'
+  /*__BUILD_ASSETS__*/
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,8 +31,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML/JS/CSS so dev updates show immediately, cache-first for immutable LUTs
-  if (url.pathname.includes('/luts/')) {
+  // Cache-first for immutable compiled LUTs & Vite hashed assets
+  if (url.pathname.includes('/luts/') || url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(req).then((cached) =>
         cached || fetch(req).then((res) => {
@@ -44,6 +47,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first for HTML/manifest so updates surface quickly while staying offline-capable
   event.respondWith(
     fetch(req)
       .then((res) => {
